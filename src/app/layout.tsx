@@ -10,10 +10,11 @@ import { Sprite } from "@/components/site/icons";
 import { SupportDialog } from "@/components/site/support-dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { NextIntlClientProvider } from "next-intl";
+import { preconnect } from "react-dom";
 import { getLocale, getTranslations } from "next-intl/server";
 import { OPEN_GRAPH, siteUrl } from "@/lib/site";
 import { linkedRolesConfigured } from "@/lib/linked-roles";
-import { supabaseConfigured } from "@/lib/supabase/config";
+import { supabaseConfigured, supabaseUrl } from "@/lib/supabase/config";
 import "./globals.css";
 
 const inter = localFont({
@@ -62,6 +63,9 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const locale = await getLocale();
   const t = await getTranslations("layout");
+  // Players' pictures come from the database's file storage, on its own host. Opening that
+  // connection with the HTML saves a round trip before the Gallery's first pictures.
+  if (supabaseConfigured()) preconnect(new URL(supabaseUrl).origin);
   return (
     // The font variables go on <html>, because that is where --sans reads them.
     <html
