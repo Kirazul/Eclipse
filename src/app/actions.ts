@@ -18,7 +18,7 @@ import { CODE_MAX } from "@/lib/limits";
 import { announceLook } from "@/lib/look-feed";
 import { alertCommentReport, alertModerators } from "@/lib/moderation-alert";
 import {
-  newestPicture, OWN_LOOKS, SET_NOT_READY, setAsLook, stateOfCode, type LoadoutState, type Published,
+  newestPicture, OWN_LOOKS, SET_NOT_READY, setAsLook, setOfCode, stateOfCode, type LoadoutState, type Published,
 } from "@/lib/loadouts";
 import { cleanSetName } from "@/lib/game-sync/wire";
 import { visitorOf } from "@/lib/visitor";
@@ -75,8 +75,12 @@ async function publish(input: SubmitOutfit): Promise<Published> {
   return { ok: true, id: post.id };
 }
 
-/** Where the look a code holds stands in the visitor's account. Null for a visitor who is not signed in. */
-export async function loadoutFor(code: string): Promise<LoadoutState | null> {
+/**
+ * Where the look a code holds stands in the visitor's account. Null for a visitor who is
+ * not signed in. `pasted` is the code as it was pasted, before this site wrote it out its
+ * own way: a look in the Gallery is found by the code it was published with.
+ */
+export async function loadoutFor(code: string, pasted?: string): Promise<LoadoutState | null> {
   if (typeof code !== "string" || code.length > CODE_MAX) return null;
   const account = await repository.getAccount();
   if (!account) return null;
@@ -84,7 +88,14 @@ export async function loadoutFor(code: string): Promise<LoadoutState | null> {
     repository.listGameSets(),
     repository.listOutfits({ sort: "newest", authorId: account.id, pageSize: OWN_LOOKS, includePrivate: true }),
   ]);
-  return stateOfCode(code, sets, mine.posts);
+  const state = stateOfCode(code, sets, mine.posts);
+  if (state.picture) return state;
+  // No picture of its own yet: the Gallery's picture of the same look, if it has one.
+  const spelled = [setOfCode(code, sets)?.code, typeof pasted === "string" ? pasted.trim() : undefined, code]
+    .filter((c): c is string => typeof c === "string" && c.length > 0 && c.length <= CODE_MAX);
+  const shown = await repository.publicPictures(spelled);
+  const path = spelled.map((c) => shown[c]).find(Boolean) ?? null;
+  return stateOfCode(code, sets, mine.posts, path);
 }
 
 const saveLoadoutSchema = z.object({

@@ -5,7 +5,7 @@ import { resolveOutfit } from "@/lib/catalog";
 import { decodeOutfit } from "@/lib/codec/outfit";
 import type { GameSet, OutfitPost } from "@/lib/data/types";
 import { screenshotUrl } from "@/lib/screenshots";
-import { lookKey, looksByKey, newestPicture, setAsLook, stateOfCode, stateOfSet, titleFor } from "./loadouts";
+import { lookKey, looksByKey, newestPicture, setAsLook, stateOfCode, stateOfSet, titleFor, unpicturedCodes } from "./loadouts";
 
 const text = "slot 0 259306\nslot 4 1001735\n";
 const CODE = `ECA1:${Buffer.from(text).toString("base64")}`;
@@ -153,6 +153,35 @@ describe("where a loadout stands", () => {
   it("is not another loadout's look", () => {
     expect(stateOfSet(set(1), looksByKey([look(1, { code: OTHER })]))).toMatchObject({ lookId: null, isPublic: false });
   });
+
+  it("is shown with the Gallery's picture when it has none, and still cannot be public on it", () => {
+    const state = stateOfSet(set(1, { gallery: [] }), looksByKey([]), OLD);
+    expect(state.picture).toBe(screenshotUrl(OLD));
+    expect(state.canBePublic).toBe(false);
+    expect(state.isPublic).toBe(false);
+  });
+
+  it("keeps its own picture, and its own look's, over the Gallery's", () => {
+    expect(stateOfSet(set(1), looksByKey([]), OLD).picture).toBe(screenshotUrl(NEW));
+    expect(stateOfSet(set(1, { gallery: [] }), looksByKey([look(1)]), OLD).picture).toBe(COVER);
+  });
+});
+
+describe("the loadouts to ask the Gallery about", () => {
+  it("are the ones with no picture of their own, each code once", () => {
+    const sets = [
+      set(1, { gallery: [] }),
+      set(2, { gallery: [] }),
+      set(3, { code: OTHER, gallery: [] }),
+      set(4, { code: RESPELLED }),
+    ];
+    expect(unpicturedCodes(sets, looksByKey([]))).toEqual([CODE, OTHER]);
+  });
+
+  it("leave out one the account's own look already pictures", () => {
+    expect(unpicturedCodes([set(1, { gallery: [] })], looksByKey([look(1)]))).toEqual([]);
+    expect(unpicturedCodes([set(1, { gallery: [] })], looksByKey([look(1, { gallery: [] })]))).toEqual([CODE]);
+  });
 });
 
 describe("where a pasted code stands", () => {
@@ -179,6 +208,17 @@ describe("where a pasted code stands", () => {
   it("takes the one with a picture of two loadouts holding the look", () => {
     expect(stateOfCode(CODE, [set(1, { gallery: [] }), set(2)], []).setId).toBe(set(2).id);
     expect(stateOfCode(CODE, [set(1, { gallery: [] }), set(2, { gallery: [] })], []).setId).toBe(set(1).id);
+  });
+
+  it("is shown with the Gallery's picture when the account has no picture of it", () => {
+    expect(stateOfCode(CODE, [], [], OLD)).toEqual({
+      setId: null,
+      name: "",
+      picture: screenshotUrl(OLD),
+      lookId: null,
+      isPublic: false,
+      canBePublic: false,
+    });
   });
 
   it("is named by the account's look when it is published and no longer saved", () => {

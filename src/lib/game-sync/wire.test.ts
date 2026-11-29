@@ -8,6 +8,10 @@ import {
   SHOT_HEADER,
   formatShotAnswer,
   parseShotRequest,
+  PICTURES_HEADER,
+  MAX_UNPICTURED,
+  formatPicturesAnswer,
+  parsePicturesRequest,
   VERSION_HEADER,
   isNewerBuild,
   parseVersionRequest,
@@ -198,6 +202,41 @@ describe("a picture from the game", () => {
   it("answers with one word, and a count when the picture is filed", () => {
     expect(formatShotAnswer({ status: "ok", count: 2 })).toBe("ok 2");
     expect(formatShotAnswer({ status: "set-full" })).toBe("set-full");
+  });
+});
+
+describe("asking which sets have no picture", () => {
+  it("is the header and nothing else", () => {
+    expect(PICTURES_HEADER).toBe("eclipse-pictures 1");
+    expect(parsePicturesRequest(PICTURES_HEADER)).toBe(true);
+    expect(parsePicturesRequest(`${PICTURES_HEADER}\r\n`)).toBe(true);
+    expect(parsePicturesRequest(`${PICTURES_HEADER}\nset ${b64("Charnel")}`)).toBe(false);
+    expect(parsePicturesRequest(SHOT_HEADER)).toBe(false);
+    expect(parsePicturesRequest("eclipse-pictures 2")).toBe(false);
+    expect(parsePicturesRequest("")).toBe(false);
+  });
+
+  it("answers ok, then one line a set with its name in base64", () => {
+    expect(formatPicturesAnswer({ status: "ok", names: ["Charnel", "Лёд 2"] })).toBe(`ok\nnone ${b64("Charnel")}\nnone ${b64("Лёд 2")}`);
+  });
+
+  it("answers ok alone when every set has its picture", () => {
+    expect(formatPicturesAnswer({ status: "ok", names: [] })).toBe("ok");
+    expect(formatPicturesAnswer({ status: "ok" })).toBe("ok");
+  });
+
+  it("answers anything else with one word, and no names", () => {
+    expect(formatPicturesAnswer({ status: "unlinked", names: ["Charnel"] })).toBe("unlinked");
+    expect(formatPicturesAnswer({ status: "bad-request" })).toBe("bad-request");
+    expect(formatPicturesAnswer({ status: "unavailable" })).toBe("unavailable");
+  });
+
+  it("lists no more than a hundred, and never a name the game could not have filed", () => {
+    const many = Array.from({ length: 150 }, (_, i) => `Set ${i}`);
+    const said = formatPicturesAnswer({ status: "ok", names: many }).split("\n");
+    expect(said).toHaveLength(1 + MAX_UNPICTURED);
+    expect(said[1]).toBe(`none ${b64("Set 0")}`);
+    expect(formatPicturesAnswer({ status: "ok", names: ["[x]", "", "Fine"] })).toBe(`ok\nnone ${b64("Fine")}`);
   });
 });
 

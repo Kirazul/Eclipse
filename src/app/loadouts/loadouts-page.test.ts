@@ -33,6 +33,9 @@ const data = vi.hoisted(() => ({
   live: true,
   clear: vi.fn(async () => {}),
   listOutfits: vi.fn(),
+  /** The Gallery's picture of a code, by code. */
+  shown: {} as Record<string, string>,
+  publicPictures: vi.fn(),
 }));
 
 vi.mock("@/lib/data", () => ({
@@ -49,6 +52,10 @@ vi.mock("@/lib/data", () => ({
       return data.published;
     },
     clearOrphanPictures: data.clear,
+    publicPictures: async (codes: string[]) => {
+      data.publicPictures(codes);
+      return Object.fromEntries(codes.filter((code) => data.shown[code]).map((code) => [code, data.shown[code]]));
+    },
   },
 }));
 
@@ -93,7 +100,8 @@ const LOOK: OutfitPost = {
 const html = async (page: Promise<ReactElement>) => renderToStaticMarkup(await page);
 
 beforeEach(() => {
-  Object.assign(data, { account: ME, links: [], sets: [], set: null, live: true, published: { posts: [], total: 0 } });
+  Object.assign(data, { account: ME, links: [], sets: [], set: null, live: true, published: { posts: [], total: 0 }, shown: {} });
+  data.publicPictures.mockClear();
   later.mockReset();
   data.clear.mockClear();
   data.listOutfits.mockClear();
@@ -198,14 +206,54 @@ describe("Loadouts", () => {
     expect(offered(page, "Public")).toBe(true);
   });
 
-  it("cannot be public before the game's picture arrives, and says why", async () => {
+  it("cannot be public before its own picture arrives, and says in one line that it comes by itself", async () => {
     data.sets = [SET];
     const page = await html(SetsPage({}));
     expect(pressed(page, "Private")).toBe(true);
     expect(card(page)).toMatch(/<button[^>]*aria-pressed="false"[^>]*disabled=""[^>]*>Public<\/button>/);
-    expect(card(page)).toContain("Its picture arrives from your game");
+    expect(card(page).match(/Its own picture arrives from your game by itself/g)).toHaveLength(1);
+    // Nothing stands in for the picture it does not have.
+    expect(card(page)).not.toContain("-thumb.avif");
     data.sets = [{ ...SET, gallery: [PICTURE] }];
-    expect(card(await html(SetsPage({})))).not.toContain("Its picture arrives from your game");
+    expect(card(await html(SetsPage({})))).not.toContain("Its own picture arrives");
+  });
+
+  it("shows a loadout with no picture of its own the Gallery's picture of the same look", async () => {
+    data.sets = [SET];
+    data.shown = { [CODE]: NEWER };
+    const page = await html(SetsPage({}));
+    expect(card(page)).toContain(NEWER.replace(".avif", "-thumb.avif"));
+    // Shown, not owned: it still needs its own picture to go public.
+    expect(card(page)).toMatch(/<button[^>]*aria-pressed="false"[^>]*disabled=""[^>]*>Public<\/button>/);
+    expect(card(page).match(/Its own picture arrives from your game by itself/g)).toHaveLength(1);
+  });
+
+  it("asks the Gallery once for every loadout with no picture, and not at all when each has one", async () => {
+    const other = `ECA1:${Buffer.from("slot 0 259306\n").toString("base64")}`;
+    data.sets = [
+      SET,
+      { ...SET, id: "22222222-2222-4222-8222-222222222222", name: "Dawn", code: other },
+      { ...SET, id: "22222222-2222-4222-8222-222222222223", name: "Twin", code: other },
+      { ...SET, id: "22222222-2222-4222-8222-222222222224", name: "Pictured", code: `${other}=`, gallery: [PICTURE] },
+    ];
+    await html(SetsPage({}));
+    expect(data.publicPictures).toHaveBeenCalledTimes(1);
+    expect(data.publicPictures).toHaveBeenCalledWith([CODE, other]);
+    data.publicPictures.mockClear();
+    data.sets = [{ ...SET, gallery: [PICTURE] }];
+    await html(SetsPage({}));
+    expect(data.publicPictures.mock.calls).toEqual([[[]]]);
+  });
+
+  it("prefers the picture its own game sent, and its own look's, to the Gallery's", async () => {
+    data.shown = { [CODE]: NEWER };
+    data.sets = [{ ...SET, gallery: [PICTURE] }];
+    expect(card(await html(SetsPage({})))).not.toContain(NEWER.replace(".avif", "-thumb.avif"));
+    data.sets = [SET];
+    data.published = { posts: [{ ...LOOK, gallery: [COVER] }], total: 1 };
+    const page = card(await html(SetsPage({})));
+    expect(page).toContain(COVER.replace(".avif", "-thumb.avif"));
+    expect(page).not.toContain(NEWER.replace(".avif", "-thumb.avif"));
   });
 
   it("is public when the account's look holds the same code, and shows that look's picture", async () => {
@@ -309,10 +357,22 @@ describe("one set", () => {
     const page = await html(open(SET.id));
     expect(page).toContain(NEWER.replace(".avif", "-thumb.avif"));
     expect(page).not.toContain(PICTURE.replace(".avif", "-thumb.avif"));
-    expect(page).toContain("The picture your game took of Raid night");
+    expect(page).toContain('alt="A picture of Raid night"');
     expect(page).not.toContain("Your game sent");
+  });
+
+  it("shows the Gallery's picture of the look until its own arrives, and one line when there is none at all", async () => {
     data.set = SET;
-    expect(await html(open(SET.id))).not.toContain("<img alt=\"The picture");
+    data.shown = { [CODE]: NEWER };
+    const borrowed = await html(open(SET.id));
+    expect(borrowed).toContain(NEWER.replace(".avif", "-thumb.avif"));
+    expect(borrowed.match(/Its own picture arrives from your game by itself/g)).toHaveLength(1);
+    expect(borrowed).toMatch(/<button[^>]*aria-pressed="false"[^>]*disabled=""[^>]*>Public<\/button>/);
+    data.shown = {};
+    const bare = await html(open(SET.id));
+    expect(bare).not.toContain('alt="A picture of');
+    expect(bare).not.toContain("-thumb.avif");
+    expect(bare.match(/Its own picture arrives from your game by itself/g)).toHaveLength(1);
   });
 
   it("says which it is, private or public, from the account's own look", async () => {

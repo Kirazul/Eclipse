@@ -238,6 +238,9 @@ export const builtinRepository: Repository = {
   async getGameSet() {
     return null;
   },
+  async publicPictures() {
+    return {};
+  },
   async newGameLinkCode() {
     return { ok: false, error: NOT_LIVE };
   },

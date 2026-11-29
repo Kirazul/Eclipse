@@ -31,7 +31,10 @@ const SUPABASE = `
   create table public.outfits (
     id uuid primary key default gen_random_uuid(),
     author_id uuid not null,
-    gallery text[] not null default '{}'
+    code text not null default '',
+    is_private boolean not null default false,
+    gallery text[] not null default '{}',
+    created_at timestamptz not null default now()
   );
   create schema storage;
   grant usage on schema storage to anon, authenticated;
@@ -209,6 +212,104 @@ describe("a set's one picture", () => {
     const second = await shoot();
     expect(await gallery()).toEqual([second.path]);
     expect(await orphans()).toEqual([]);
+  });
+});
+
+describe("which sets a game is asked to photograph", () => {
+  beforeEach(() => database(true));
+
+  type Unpictured = { status: string; names?: string[] };
+  const unpictured = (token = TOKEN) => call<Unpictured>("anon", null, "public.game_sets_unpictured($1)", [token]);
+  const touched = (name: string, at: string) =>
+    db.query("update public.game_sets set updated_at = $2 where name = $1", [name, at]);
+
+  it("are the saved ones with no picture, the one changed longest ago first", async () => {
+    await sync(TOKEN, [{ name: "Dawn", code: "ECA1:BB" }, { name: "Ash", code: "ECA1:CC" }]);
+    await touched("Charnel", "2026-11-03");
+    await touched("Dawn", "2026-11-01");
+    await touched("Ash", "2026-11-02");
+    expect(await unpictured()).toEqual({ status: "ok", names: ["Dawn", "Ash", "Charnel"] });
+  });
+
+  it("leave out a set that has its picture, and one whose picture is on its way", async () => {
+    await sync(TOKEN, [{ name: "Dawn", code: "ECA1:BB" }, { name: "Ash", code: "ECA1:CC" }]);
+    await shoot("Dawn");
+    expect((await begin("Ash")).status).toBe("ok");
+    expect(await unpictured()).toEqual({ status: "ok", names: ["Charnel"] });
+    // A ticket that ran out never brought a picture: the set is asked for again.
+    await db.exec("update private.game_shot_tickets set expires_at = now() - interval '1 second'");
+    expect((await unpictured()).names).toContain("Ash");
+  });
+
+  it("leave out a set whose look its owner published, public or private: the look took its picture", async () => {
+    await sync(TOKEN, [{ name: "Dawn", code: "ECA1:BB" }]);
+    await db.query("insert into public.outfits (author_id, code, is_private) values ($1, 'ECA1:AA', false), ($1, 'ECA1:BB', true)", [ME]);
+    expect(await unpictured()).toEqual({ status: "ok", names: [] });
+  });
+
+  it("still ask for a set whose code only someone else published", async () => {
+    await db.query("insert into public.outfits (author_id, code, gallery) values ($1, 'ECA1:AA', $2)", [STRANGER, [picture(7, STRANGER)]]);
+    expect(await unpictured()).toEqual({ status: "ok", names: ["Charnel"] });
+  });
+
+  it("leave out a set removed from the game", async () => {
+    await sync(TOKEN, [{ name: "Charnel", code: null }]);
+    expect(await unpictured()).toEqual({ status: "ok", names: [] });
+  });
+
+  it("are only ever the asking player's, and nobody's for a token the site does not know", async () => {
+    await sync(STRANGER_TOKEN, [{ name: "Theirs", code: "ECA1:BB" }]);
+    expect(await unpictured()).toEqual({ status: "ok", names: ["Charnel"] });
+    expect(await unpictured(STRANGER_TOKEN)).toEqual({ status: "ok", names: ["Theirs"] });
+    expect(await unpictured("c".repeat(64))).toEqual({ status: "unlinked" });
+  });
+
+  it("are a hundred at most", async () => {
+    await sync(TOKEN, Array.from({ length: 99 }, (_, i) => ({ name: `Set ${i}`, code: "ECA1:AA" })));
+    await sync(TOKEN, Array.from({ length: 30 }, (_, i) => ({ name: `More ${i}`, code: "ECA1:AA" })));
+    expect((await unpictured()).names).toHaveLength(100);
+  });
+});
+
+describe("the Gallery's picture of a code", () => {
+  beforeEach(() => database(true));
+
+  type Shown = { code: string; path: string };
+  const shown = async (codes: string[], role: Role = "authenticated", user: string | null = ME) =>
+    as(role, user, async () => (await db.query<Shown>("select code, path from public.public_pictures_for_codes($1) order by code", [codes])).rows);
+  const publish = (author: string, code: string, paths: string[], isPrivate = false, at = "2026-11-10") =>
+    db.query("insert into public.outfits (author_id, code, gallery, is_private, created_at) values ($1, $2, $3, $4, $5)", [author, code, paths, isPrivate, at]);
+
+  it("is the cover of the public look with exactly that code", async () => {
+    await publish(STRANGER, "ECA1:AA", [picture(1, STRANGER), picture(2, STRANGER)]);
+    expect(await shown(["ECA1:AA", "ECA1:ZZ"])).toEqual([{ code: "ECA1:AA", path: picture(1, STRANGER) }]);
+    expect(await shown(["ECA1:A"])).toEqual([]);
+    expect(await shown([])).toEqual([]);
+  });
+
+  it("is never a private look's, not even its author's own", async () => {
+    await publish(STRANGER, "ECA1:AA", [picture(1, STRANGER)], true);
+    await publish(ME, "ECA1:BB", [picture(2)], true);
+    expect(await shown(["ECA1:AA", "ECA1:BB"])).toEqual([]);
+    expect(await shown(["ECA1:AA", "ECA1:BB"], "authenticated", STRANGER)).toEqual([]);
+  });
+
+  it("is never a set's picture: what a game sent stays its player's until they publish", async () => {
+    await sync(STRANGER_TOKEN, [{ name: "Theirs", code: "ECA1:BB" }]);
+    await hold("Theirs", [picture(9, STRANGER)], STRANGER);
+    expect(await shown(["ECA1:BB"])).toEqual([]);
+  });
+
+  it("skips a public look with no picture, and of two takes the earlier published", async () => {
+    await publish(STRANGER, "ECA1:AA", [], false, "2026-11-01");
+    await publish(STRANGER, "ECA1:AA", [picture(3, STRANGER)], false, "2026-11-05");
+    await publish(ME, "ECA1:AA", [picture(4)], false, "2026-11-03");
+    expect(await shown(["ECA1:AA"])).toEqual([{ code: "ECA1:AA", path: picture(4) }]);
+  });
+
+  it("answers a visitor who is not signed in too: it is what the Gallery shows them", async () => {
+    await publish(STRANGER, "ECA1:AA", [picture(1, STRANGER)]);
+    expect(await shown(["ECA1:AA"], "anon", null)).toEqual([{ code: "ECA1:AA", path: picture(1, STRANGER) }]);
   });
 });
 

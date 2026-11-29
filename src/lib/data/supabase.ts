@@ -3,9 +3,9 @@ import {
   ARMOR_TYPES, CLASSES, LOOKS_PER_PAGE, RACE_LABEL, SEXES, type ArmorType, type Category, type ClassName,
 } from "@/lib/domain";
 import { hashSecret, newLinkCode } from "@/lib/game-sync/secrets";
-import { COMMENTS_PER_PAGE } from "@/lib/limits";
+import { CODE_MAX, COMMENTS_PER_PAGE } from "@/lib/limits";
 import { cleanSetName } from "@/lib/game-sync/wire";
-import { SCREENSHOT_BUCKET, screenshotFiles, screenshotUrl } from "@/lib/screenshots";
+import { SCREENSHOT_BUCKET, screenshotFiles, screenshotUrl, UPLOAD_PATH } from "@/lib/screenshots";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type {
   CommentReportReason, CreatorEntry, FilterValues, GameLink, GameSet, LookComment, OutfitFilters, OutfitList, OutfitPost, ReportReason,
@@ -165,6 +165,8 @@ const UNIQUE_VIOLATION = "23505";
 // A comment on a look deleted while it was being written.
 const FOREIGN_KEY_VIOLATION = "23503";
 
+/** As many codes as an account may have sets (the game_sync migration): one question for all of them. */
+const PUBLIC_PICTURE_CODES = 300;
 const SEARCH_INDEX_SIZE = 200;
 /** Rows the sitemap reads per request: the most the database's API answers with at once. */
 const SITEMAP_PAGE = 1000;
@@ -646,6 +648,20 @@ export const supabaseRepository: Repository = {
       .maybeSingle();
     if (error) throw new Error(error.message);
     return data ? toGameSet(data as GameSetRow) : null;
+  },
+  async publicPictures(codes) {
+    const asked = [...new Set(codes)].filter((code) => code.length <= CODE_MAX).slice(0, PUBLIC_PICTURE_CODES);
+    if (!asked.length) return {};
+    const db = await createServerSupabase();
+    const { data, error } = await db.rpc("public_pictures_for_codes", { p_codes: asked });
+    // Only ever a nicer picture: without the function (its migration not applied yet) or
+    // on any failure, a loadout shows as it would with no public look.
+    if (error || !Array.isArray(data)) return {};
+    const found: Record<string, string> = {};
+    for (const row of data as { code: string; path: string }[]) {
+      if (typeof row.code === "string" && typeof row.path === "string" && UPLOAD_PATH.test(row.path)) found[row.code] = row.path;
+    }
+    return found;
   },
   async newGameLinkCode() {
     const db = await createServerSupabase();

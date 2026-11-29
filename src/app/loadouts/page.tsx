@@ -18,7 +18,7 @@ import { getOutfit, repository } from "@/lib/data";
 import type { GameLink, GameSet } from "@/lib/data/types";
 import { VISIBLE_SLOTS } from "@/lib/domain";
 import { GAME_PICTURES_MAX } from "@/lib/limits";
-import { looksByKey, OWN_LOOKS, stateOfSet, type LoadoutState } from "@/lib/loadouts";
+import { looksByKey, OWN_LOOKS, stateOfSet, unpicturedCodes, type LoadoutState } from "@/lib/loadouts";
 import { localPageMetadata } from "@/lib/seo";
 
 export function generateMetadata(): Promise<Metadata> {
@@ -83,7 +83,8 @@ function Linked({ link, now }: { link: GameLink; now: number }) {
 /**
  * One loadout: its one picture, its name, what it holds, and whether it is private or
  * public. The picture is framed as the Gallery frames it, 4:5 from the top, where the head
- * is: the game takes a portrait of the whole figure.
+ * is: the game takes a portrait of the whole figure. With no picture anywhere there is a
+ * line saying one is coming, never a stand-in for one.
  */
 function LoadoutCard({ set, state, now }: { set: GameSet; state: LoadoutState; now: number }) {
   const decoded = decodeOutfit(set.code);
@@ -166,6 +167,9 @@ export default async function LoadoutsPage({ searchParams }: Props) {
   ]);
   const now = Date.now();
   const looks = looksByKey(mine.posts);
+  // Loadouts with no picture of their own show the Gallery's picture of the same look,
+  // when it has one: one question for all of them, never one a card.
+  const shown = await repository.publicPictures(unpicturedCodes(sets, looks));
   const published = mine.posts.some((post) => !post.isPrivate);
   // The game cannot say why a picture did not arrive, so this does.
   const full = sets.reduce((n, set) => n + set.gallery.length, 0) >= GAME_PICTURES_MAX;
@@ -189,7 +193,7 @@ export default async function LoadoutsPage({ searchParams }: Props) {
         {full && <p className="text-xs text-amber">{t("picturesFull", { max: GAME_PICTURES_MAX })}</p>}
         {sets.length > 0 ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {sets.map((set) => <LoadoutCard key={set.id} set={set} state={stateOfSet(set, looks)} now={now} />)}
+            {sets.map((set) => <LoadoutCard key={set.id} set={set} state={stateOfSet(set, looks, shown[set.code] ?? null)} now={now} />)}
           </div>
         ) : (
           <p className="text-sm text-ink-dim">

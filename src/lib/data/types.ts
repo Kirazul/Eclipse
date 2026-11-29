@@ -271,6 +271,11 @@ export interface Repository {
   listGameLinks(): Promise<GameLink[]>;
   listGameSets(): Promise<GameSet[]>;
   getGameSet(id: string): Promise<GameSet | null>;
+  /**
+   * The cover of the public look that has each of these codes, as a storage path by code.
+   * Only what the Gallery already shows everyone; a code with no pictured public look is left out.
+   */
+  publicPictures(codes: string[]): Promise<Record<string, string>>;
   /** A short code for the game to trade for its own token. It lasts ten minutes. */
   newGameLinkCode(): Promise<WriteResult<{ code: string; expiresAt: string }>>;
   unlinkGame(id: string): Promise<WriteResult<string>>;

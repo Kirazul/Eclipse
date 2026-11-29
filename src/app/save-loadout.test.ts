@@ -54,6 +54,8 @@ const data = vi.hoisted(() => ({
   setOutfitPrivate: vi.fn(),
   sendToGame: vi.fn(),
   removeSetPicture: vi.fn(),
+  shown: {} as Record<string, string>,
+  publicPictures: vi.fn(),
 }));
 
 vi.mock("@/lib/data", () => ({
@@ -66,6 +68,10 @@ vi.mock("@/lib/data", () => ({
     setOutfitPrivate: data.setOutfitPrivate,
     sendToGame: data.sendToGame,
     removeSetPicture: data.removeSetPicture,
+    publicPictures: async (codes: string[]) => {
+      data.publicPictures(codes);
+      return Object.fromEntries(codes.filter((code) => data.shown[code]).map((code) => [code, data.shown[code]]));
+    },
   },
 }));
 
@@ -73,7 +79,8 @@ vi.mock("@/lib/data", () => ({
 const { loadoutFor, saveLoadout } = await import("./actions");
 
 beforeEach(() => {
-  Object.assign(data, { account: ME, sets: [SET], looks: [] });
+  Object.assign(data, { account: ME, sets: [SET], looks: [], shown: {} });
+  data.publicPictures.mockClear();
   data.createOutfit.mockReset().mockImplementation(async (look: { title: string }) => ({ ok: true, value: { ...LOOK, id: MADE, title: look.title } }));
   data.setOutfitPrivate.mockReset().mockImplementation(async (_id: string, isPrivate: boolean) => ({ ok: true, value: isPrivate }));
   data.sendToGame.mockReset().mockImplementation(async (name: string) => ({ ok: true, value: { name, linked: true } }));
@@ -204,6 +211,36 @@ describe("looking a pasted code up", { timeout: 30_000 }, () => {
 
   it("says a look the account has never had is not saved", async () => {
     expect(await loadoutFor(OTHER)).toEqual({ setId: null, name: "", picture: null, lookId: null, isPublic: false, canBePublic: false });
+  });
+
+  it("does not ask the Gallery when the account's own copy has a picture", async () => {
+    await loadoutFor(CODE);
+    expect(data.publicPictures).not.toHaveBeenCalled();
+  });
+
+  it("shows a look with no picture of its own the Gallery's, found by the code as it was pasted", async () => {
+    const pasted = `${OTHER}==`;
+    data.shown = { [pasted]: OLD };
+    const state = await loadoutFor(OTHER, `  ${pasted}\n`);
+    expect(state?.picture).toContain(OLD);
+    // Shown only: it is not saved, and cannot be public on a borrowed picture.
+    expect(state).toMatchObject({ setId: null, lookId: null, isPublic: false, canBePublic: false });
+    expect(data.publicPictures).toHaveBeenCalledWith([pasted, OTHER]);
+  });
+
+  it("asks by the saved set's own code too, which is how its look would have been published", async () => {
+    data.sets = [{ ...SET, gallery: [] }];
+    data.shown = { [CODE]: OLD };
+    const state = await loadoutFor(`${CODE}\n`);
+    expect(state?.picture).toContain(OLD);
+    expect(state).toMatchObject({ setId: SET.id, canBePublic: false });
+  });
+
+  it("refuses to publish on a borrowed picture", async () => {
+    data.sets = [{ ...SET, gallery: [] }];
+    data.shown = { [CODE]: OLD };
+    expect(await saveLoadout({ setId: SET.id, isPublic: true })).toEqual({ ok: false, error: SET_NOT_READY });
+    expect(data.createOutfit).not.toHaveBeenCalled();
   });
 
   it("tells a visitor nothing, and reads nothing for a code too long to be one", async () => {

@@ -805,3 +805,41 @@ describe("comments", () => {
     expect(await repo.listCommentReports()).toEqual([]);
   });
 });
+
+describe("the Gallery's picture of a code", () => {
+  const CODE = "ECA1:c2xvdCAwIDEK";
+
+  it("asks once for every code, each once, and answers the cover by code", async () => {
+    let asked: unknown = null;
+    reply = (_url, init) => {
+      asked = JSON.parse(String(init?.body));
+      return Response.json([{ code: CODE, path: SHOT }]);
+    };
+    expect(await repo.publicPictures([CODE, "ECA1:AA", CODE])).toEqual({ [CODE]: SHOT });
+    expect(requests).toHaveLength(1);
+    expect(requests[0].pathname).toBe("/rest/v1/rpc/public_pictures_for_codes");
+    expect(asked).toEqual({ p_codes: [CODE, "ECA1:AA"] });
+  });
+
+  it("asks nothing when there is no code to ask about", async () => {
+    expect(await repo.publicPictures([])).toEqual({});
+    expect(requests).toHaveLength(0);
+  });
+
+  it("finds nothing, quietly, on a database that does not have the function yet", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    reply = () => Response.json({ code: "PGRST202", message: "Could not find the function" }, { status: 404 });
+    expect(await repo.publicPictures([CODE])).toEqual({});
+    expect(logged).not.toHaveBeenCalled();
+    logged.mockRestore();
+  });
+
+  it("takes only a stored picture's path as an answer", async () => {
+    reply = () => Response.json([{ code: CODE, path: "https://elsewhere.example/a.avif" }, { code: "ECA1:AA", path: null }]);
+    expect(await repo.publicPictures([CODE, "ECA1:AA"])).toEqual({});
+  });
+
+  it("is empty on the built-in looks, which have no Gallery behind them", async () => {
+    expect(await builtinRepository.publicPictures([CODE])).toEqual({});
+  });
+});

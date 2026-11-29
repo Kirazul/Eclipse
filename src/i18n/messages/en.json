@@ -815,7 +815,7 @@
     "public": "Public",
     "nowPublic": "{name} is in the Community Gallery",
     "nowPrivate": "Only you can see {name} now",
-    "noPicture": "Its picture arrives from your game. Then it can be public.",
+    "noPicture": "Its own picture arrives from your game by itself, once the game is open. Then it can be public.",
     "publicPage": "Your public looks"
   },
   "gameSync": {
@@ -855,8 +855,8 @@
     "valid": "Valid {kind, select, world {world} other {loadout}} code",
     "name": "Name",
     "thisLoadout": "this loadout",
-    "pictureAlt": "The picture your game took of {name}",
-    "noPicture": "Public needs its picture, which arrives when you share this loadout from the game.",
+    "pictureAlt": "A picture of {name}",
+    "noPicture": "Its own picture arrives from your game by itself, once the game is open. Then it can be public.",
     "add": "Add to my loadouts",
     "save": "Save",
     "signInFirst": "Sign in to keep it with your loadouts.",

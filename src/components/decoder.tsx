@@ -247,11 +247,14 @@ export function Decoder({ initial = "", canPublish = false, signedIn = false, re
     return encodeOutfit({ ...outfit.outfit, slots });
   }, [outfit, removed]);
   const untouched = text === initial && removed.length === 0;
+  // The code as it was pasted, while no piece has been taken off it: the Gallery knows a
+  // look by the code it was published with, not by how this page writes it out.
+  const pasted = removed.length === 0 ? text.trim() : undefined;
   const state = found && found.code === code ? found.state : untouched ? saved : null;
 
-  const lookUp = useCallback(async (of: string) => {
+  const lookUp = useCallback(async (of: string, pasted?: string) => {
     try {
-      const next = await loadoutFor(of);
+      const next = await loadoutFor(of, pasted);
       setFound({ code: of, state: next });
     } catch {
       // The form keeps what it had: a press will say what is wrong.
@@ -277,11 +280,11 @@ export function Decoder({ initial = "", canPublish = false, signedIn = false, re
   // comes back to this window: the picture arrives while they are in the game.
   useEffect(() => {
     if (!canPublish || !signedIn || !code) return;
-    void lookUp(code);
-    const back = () => void lookUp(code);
+    void lookUp(code, pasted);
+    const back = () => void lookUp(code, pasted);
     window.addEventListener("focus", back);
     return () => window.removeEventListener("focus", back);
-  }, [canPublish, signedIn, code, lookUp]);
+  }, [canPublish, signedIn, code, pasted, lookUp]);
 
   async function paste() {
     try {
@@ -292,7 +295,7 @@ export function Decoder({ initial = "", canPublish = false, signedIn = false, re
   }
 
   function kept() {
-    if (code) void lookUp(code);
+    if (code) void lookUp(code, pasted);
     router.refresh();
   }
 

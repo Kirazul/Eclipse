@@ -8,7 +8,7 @@ import { RemoveGameSet } from "@/components/game-sync";
 import { HubTitle } from "@/components/hub";
 import { SignInOptions } from "@/components/sign-in-dialog";
 import { repository } from "@/lib/data";
-import { looksByKey, OWN_LOOKS, stateOfSet } from "@/lib/loadouts";
+import { looksByKey, OWN_LOOKS, stateOfSet, unpicturedCodes } from "@/lib/loadouts";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -40,6 +40,9 @@ export default async function SetPage({ params }: Props) {
   const set = await repository.getGameSet((await params).id);
   if (!set) notFound();
   const mine = await repository.listOutfits({ sort: "newest", authorId: account.id, pageSize: OWN_LOOKS, includePrivate: true });
+  const looks = looksByKey(mine.posts);
+  // With no picture of its own, the Gallery's picture of the same look, when it has one.
+  const shown = await repository.publicPictures(unpicturedCodes([set], looks));
   return (
     <main id="main" className="wrap flex flex-col gap-6 py-10">
       <Link href="/loadouts" className="flex items-center gap-1.5 self-start text-sm text-ink-dim hover:text-ink">
@@ -50,7 +53,7 @@ export default async function SetPage({ params }: Props) {
         <HubTitle title={set.name} blurb={t("privateSet")} />
         <RemoveGameSet id={set.id} name={set.name} after="/loadouts" />
       </div>
-      <Decoder initial={set.code} canPublish={repository.live} signedIn saved={stateOfSet(set, looksByKey(mine.posts))} />
+      <Decoder initial={set.code} canPublish={repository.live} signedIn saved={stateOfSet(set, looks, shown[set.code] ?? null)} />
     </main>
   );
 }
