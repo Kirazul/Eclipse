@@ -10,7 +10,6 @@ import { Sprite } from "@/components/site/icons";
 import { SupportDialog } from "@/components/site/support-dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { NextIntlClientProvider } from "next-intl";
-import { preconnect } from "react-dom";
 import { getLocale, getTranslations } from "next-intl/server";
 import { OPEN_GRAPH, siteUrl } from "@/lib/site";
 import { linkedRolesConfigured } from "@/lib/linked-roles";
@@ -64,8 +63,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const locale = await getLocale();
   const t = await getTranslations("layout");
   // Players' pictures come from the database's file storage, on its own host. Opening that
-  // connection with the HTML saves a round trip before the Gallery's first pictures.
-  if (supabaseConfigured()) preconnect(new URL(supabaseUrl).origin);
+  // connection with the HTML saves a round trip before the Gallery's first pictures. A plain
+  // <link>, which React puts in <head>: ReactDOM.preconnect does nothing in a server component.
+  const pictureHost = supabaseConfigured() ? new URL(supabaseUrl).origin : null;
   return (
     // The font variables go on <html>, because that is where --sans reads them.
     <html
@@ -74,6 +74,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       className={`dark ${inter.variable} ${interCyrillic.variable} ${newsreader.variable}`}
     >
       <body className="antialiased">
+        {pictureHost && <link rel="preconnect" href={pictureHost} />}
         <Sprite />
         <a className="skip" href="#main">{t("skip")}</a>
         <NextIntlClientProvider>
