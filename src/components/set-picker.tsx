@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ItemRing } from "@/components/item-icon";
 import { Input } from "@/components/ui/input";
 import { term } from "@/i18n/terms";
@@ -56,13 +56,21 @@ export function SetPicker({ setCount, onWear }: { setCount: number; onWear: (set
     onWear(set);
   };
 
-  // Any number names a set, so the pick is made here and the answer can be cached.
+  // A picker closed mid-roll must not dress the figure afterwards.
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => void (open.current = false);
+  }, []);
+
+  // The pick is made here, one of setCount numbers, so each set's answer is cached once.
   const random = async () => {
     setRolling(true);
     try {
-      const res = await fetch(`/api/sets?at=${Math.floor(Math.random() * 2 ** 31)}`);
+      const res = await fetch(`/api/sets?at=${Math.floor(Math.random() * Math.max(1, setCount))}`);
       if (!res.ok) throw new Error(String(res.status));
       const [set] = (await res.json()) as SetHit[];
+      if (!open.current) return;
       if (set) wear(set);
       setFailed(false);
     } catch {

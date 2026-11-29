@@ -225,6 +225,8 @@ export interface Repository {
   searchIndex(): Promise<SearchEntry[]>;
   /** Every public look's id, and every creator with a public look and a public name, for the sitemap. */
   sitemapEntries(): Promise<{ looks: string[]; creators: string[] }>;
+  /** One public look's id at random, for "Random look"; null when there are none. */
+  randomLookId(): Promise<string | null>;
   /** People with public looks, the most prolific first; with `q`, only names that contain it. */
   listCreators(filter: { q?: string; limit: number }): Promise<CreatorEntry[]>;
   createOutfit(input: ParsedOutfit): Promise<WriteResult<OutfitPost>>;

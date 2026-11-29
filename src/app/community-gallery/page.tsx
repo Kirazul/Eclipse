@@ -39,7 +39,8 @@ export default async function CommunityGalleryPage({ searchParams }: { searchPar
           <div className="flex flex-wrap items-end justify-between gap-3">
             <HubTitle title={t("gallery.title")} blurb={t("gallery.blurb")} />
             <div className="flex flex-wrap gap-2">
-              {total > 1 && <RandomLookButton />}
+              {/* It picks from the whole Gallery, not this page's filters, so it stays whatever they match. */}
+              <RandomLookButton />
               <PublishButton />
             </div>
           </div>
