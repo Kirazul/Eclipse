@@ -1,6 +1,7 @@
 "use client";
 
-import { BadgeCheck, BookOpen, Braces, Download, Images, LayoutGrid, Rabbit, Search, Shirt } from "lucide-react";
+import { defaultFilter } from "cmdk";
+import { BadgeCheck, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -10,26 +11,25 @@ import {
 import type { SearchIndex } from "@/app/api/search/route";
 import { Avatar } from "@/components/avatar";
 import { sizedAvatar } from "@/lib/avatar";
+import { cleanQuery, SEARCH_PAGES, searchHref } from "@/lib/search";
 import type { CreatorEntry, SearchEntry } from "@/lib/data/types";
 
 // Until the CDN's copy from before creators were listed expires, the route may still answer with only the looks.
 const readIndex = (body: SearchIndex | SearchEntry[]): SearchIndex =>
   Array.isArray(body) ? { looks: body, creators: [] } : body;
 
-const PAGES = [
-  { href: "/community-gallery", label: "gallery", icon: Shirt },
-  { href: "/community-gallery?pictures=true", label: "pictures", icon: Images },
-  { href: "/loadouts", label: "import", icon: Braces },
-  { href: "/dressing-room", label: "dressingRoom", icon: Shirt },
-  { href: "/mounts", label: "mounts", icon: Rabbit },
-  { href: "/guide", label: "guide", icon: BookOpen },
-  { href: "/#features", label: "features", icon: LayoutGrid },
-  { href: "/#download", label: "download", icon: Download },
-] as const;
+/** The "See all results" row's value: no look, person or page is named this. */
+const SEE_ALL = "\u0000see-all";
+
+// The "See all results" row scores above every match, so it stays first and Enter opens the
+// search page, as a social app's search box does. Matches keep cmdk's own order below it.
+const rank = (value: string, search: string, keywords?: string[]) =>
+  value === SEE_ALL ? 1 : Math.min(defaultFilter(value, search, keywords), 0.99);
 
 export function CommandMenu() {
   const t = useTranslations("search");
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const [outfits, setOutfits] = useState<SearchEntry[]>([]);
   const [creators, setCreators] = useState<CreatorEntry[]>([]);
   const fetched = useRef(false);
@@ -80,12 +80,20 @@ export function CommandMenu() {
     <CommandDialog open={open} onOpenChange={setOpen} title={t("title")} description={t("description")}>
       {/* This shadcn CommandDialog has no cmdk root of its own: without Command
           the input has no store, and opening the menu takes the page down. */}
-      <Command>
-        <CommandInput placeholder={t("placeholder")} />
+      <Command filter={rank}>
+        <CommandInput placeholder={t("placeholder")} value={query} onValueChange={setQuery} />
         <CommandList>
         <CommandEmpty>{t("empty")}</CommandEmpty>
+        {cleanQuery(query) && (
+          <CommandGroup>
+            <CommandItem value={SEE_ALL} onSelect={() => go(searchHref(cleanQuery(query)))}>
+              <Search strokeWidth={1.5} />
+              <span className="truncate">{t("seeAll", { q: cleanQuery(query) })}</span>
+            </CommandItem>
+          </CommandGroup>
+        )}
         <CommandGroup heading={t("pages")}>
-          {PAGES.map(({ href, label, icon: Icon }) => (
+          {SEARCH_PAGES.map(({ href, label, icon: Icon }) => (
             <CommandItem key={href} value={t(`page.${label}`)} onSelect={() => go(href)}>
               <Icon strokeWidth={1.5} />
               {t(`page.${label}`)}
