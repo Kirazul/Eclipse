@@ -6,19 +6,8 @@ import { PACK_BASE } from "@/lib/viewer/pack";
 import { $engine } from "@/lib/viewer/state";
 
 /**
- * Resolves once the browser has a free moment after the page's own work (hydration),
- * or after 1.5 s at most. Safari has no requestIdleCallback.
- */
-const idle = () => new Promise<void>((resolve) => {
-  if ("requestIdleCallback" in window) requestIdleCallback(() => resolve(), { timeout: 1500 });
-  else setTimeout(resolve, 200);
-});
-
-/**
  * The 3D engine on this canvas, created on first ask and disposed with the component.
- * three.js and the engine are heavy and only a figure needs them, so they load then, and
- * only once the page around the figure is ready to use: compiling the engine otherwise
- * holds up every click on the page while it hydrates.
+ * three.js and the engine are heavy and only a figure needs them, so they load then.
  */
 export function useEngine(canvas: RefObject<HTMLCanvasElement | null>): () => Promise<ViewerEngine> {
   const engine = useRef<Promise<ViewerEngine> | null>(null);
@@ -32,7 +21,7 @@ export function useEngine(canvas: RefObject<HTMLCanvasElement | null>): () => Pr
   }, []);
 
   return useCallback(() => {
-    engine.current ??= idle().then(() => import("@eclipse/engine")).then(async ({ createEngine }) => {
+    engine.current ??= import("@eclipse/engine").then(async ({ createEngine }) => {
       // The figure can close while the engine downloads, as a skimmed drawer does: build nothing then.
       const target = canvas.current;
       if (!target) throw new DOMException("The figure closed before its engine loaded", "AbortError");
