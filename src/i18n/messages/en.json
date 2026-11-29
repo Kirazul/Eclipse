@@ -830,10 +830,10 @@
   },
   "gameSync": {
     "link": "Link a game",
-    "step1": "In the game, open Eclipse and go to Settings.",
-    "step2": "Under Website, paste this code and press Link.",
+    "step1": "In the game, open Eclipse and go to Wardrobe, then Loadout.",
+    "step2": "Press Link website, type this code and press Link. On an older Eclipse it is under Website in Settings.",
     "once": "It works once and lasts ten minutes. Only enter it in your own game.",
-    "pasteHint": "Paste it under Website in Eclipse's Settings.",
+    "pasteHint": "Type it in Eclipse: Wardrobe, Loadout, Link website.",
     "unlinked": "Game unlinked",
     "unlinkedHint": "Your loadouts stay here. It keeps its own copies.",
     "unlink": "Unlink",
