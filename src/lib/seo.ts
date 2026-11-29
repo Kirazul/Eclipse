@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import en from "@/i18n/messages/en.json";
+import type { OutfitPost } from "@/lib/data/types";
 import { OPEN_GRAPH, SITE_DESCRIPTION, siteUrl } from "@/lib/site";
 
 /**
@@ -49,6 +50,39 @@ export async function localPageMetadata(path: PagePath): Promise<Metadata> {
  * Tells search engines the site's name and what Eclipse is. Goes in a script tag, so
  * "<" is escaped. No rating: structured data must only state what the page can show.
  */
+/** What a search engine reads about one public look: only what was recorded, nothing filled in. */
+export function lookStructuredData(post: OutfitPost, description: string) {
+  const url = `${siteUrl}/community-gallery/${post.id}`;
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    name: post.title,
+    url,
+    description,
+    ...(post.gallery.length ? { image: `${url}/cover` } : {}),
+    ...(post.createdAt ? { dateCreated: post.createdAt } : {}),
+    ...(post.author
+      ? {
+          author: {
+            "@type": "Person",
+            name: post.author,
+            ...(post.authorId ? { url: `${siteUrl}/creators/${post.authorId}` } : {}),
+          },
+        }
+      : {}),
+    ...(post.upvotes != null
+      ? {
+          interactionStatistic: {
+            "@type": "InteractionCounter",
+            interactionType: "https://schema.org/LikeAction",
+            userInteractionCount: post.upvotes,
+          },
+        }
+      : {}),
+    isPartOf: { "@type": "WebSite", name: "Eclipse", url: `${siteUrl}/` },
+  }).replace(/</g, "\\u003c");
+}
+
 export function siteStructuredData() {
   return JSON.stringify({
     "@context": "https://schema.org",

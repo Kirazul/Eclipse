@@ -898,7 +898,6 @@
   },
   "dressing": {
     "ownGear": "Your own gear",
-    "choose": "Choose {slot}",
     "label": "Dressing room",
     "saveImage": "Save an image",
     "whatToChange": "What to change",
@@ -998,6 +997,7 @@
     "bookmarksBlurb": "The looks you bookmarked, which only you can see. Copy a code here and use Import on the Loadout page to wear it.",
     "title": "Community Gallery",
     "blurb": "Loadouts the Eclipse community has published from their games. Find one you like, copy its code, and use Import on the Loadout page to wear it.",
+    "looksHeading": "Looks",
     "onePerson": "Showing one person's looks.",
     "everyone": "Show everyone's",
     "wearing": "Showing looks that wear {item}.",

@@ -60,7 +60,6 @@ function Piece({ slot, rack, side, active, onChoose }: {
     <li>
       <button
         type="button"
-        aria-label={t("choose", { slot: slotName })}
         aria-pressed={active}
         onClick={() => onChoose(slot)}
         className={cn("piece w-full", side === "left" ? "text-left" : "piece--right", active && "bg-surface-high")}
@@ -69,7 +68,7 @@ function Piece({ slot, rack, side, active, onChoose }: {
         <span className="block min-w-0 flex-1">
           <span
             className="piece__name"
-            style={{ color: hidden ? "#1eff00" : piece ? qualityColour(piece.quality) : "var(--ink-faint)" }}
+            style={{ color: hidden ? "#1eff00" : piece ? qualityColour(piece.quality) : "var(--ink-dim)" }}
           >
             {name}
           </span>
