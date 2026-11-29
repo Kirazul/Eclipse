@@ -7,6 +7,7 @@ import { $customization, $look, $manifest } from "@eclipse/engine/stores";
 import { ImageDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ColourSwatches } from "@/components/colour-swatches";
 import { CopyButton } from "@/components/copy-button";
 import { ItemRing } from "@/components/item-icon";
 import { ModelStage } from "@/components/model-stage";
@@ -19,6 +20,7 @@ import { ClipPicker } from "@/components/viewer/clip-picker";
 import type { ItemHit } from "@/lib/catalog";
 import { RACE_LABEL, SLOT_NAMES, VISIBLE_SLOTS } from "@/lib/domain";
 import { dressedCode, wearSet, type StartingRack } from "@/lib/dressing-room";
+import type { ItemColour } from "@/lib/item-colour";
 import { NARCISSUS_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { bodyOf } from "@/lib/viewer/figure";
@@ -100,10 +102,12 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
     .map((key) => [key, term(tw, "race", key, RACE_LABEL[key])] as const)
     .sort(([, a], [, b]) => a.localeCompare(b));
   const [query, setQuery] = useState("");
+  // Kept from slot to slot, so a whole look can be dressed in one colour.
+  const [colour, setColour] = useState<ItemColour | null>(null);
   const activeName = term(tw, "slot", SLOT_NAMES[active]);
   // Results carry their slot: until the next answer lands, the last slot's items
   // must not be offered for this one, or a click would dress the wrong slot.
-  const [found, setFound] = useState<{ slot: number; hits: ItemHit[] } | null>(null);
+  const [found, setFound] = useState<{ slot: number; colour: ItemColour | null; hits: ItemHit[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [race, setRace] = useState(start?.look?.race ?? OWN_RACE);
   const [gender, setGender] = useState(start?.look?.gender ?? 0);
@@ -144,9 +148,10 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
     const controller = new AbortController();
     const handle = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/items?slot=${active}&q=${encodeURIComponent(query)}`, { signal: controller.signal });
+        const tint = colour ? `&colour=${colour}` : "";
+        const res = await fetch(`/api/items?slot=${active}&q=${encodeURIComponent(query)}${tint}`, { signal: controller.signal });
         if (!res.ok) throw new Error(String(res.status));
-        setFound({ slot: active, hits: (await res.json()) as ItemHit[] });
+        setFound({ slot: active, colour, hits: (await res.json()) as ItemHit[] });
         setFailed(false);
       } catch {
         // An abort is a superseded search, and the next one answers.
@@ -157,7 +162,7 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
       clearTimeout(handle);
       controller.abort();
     };
-  }, [active, query]);
+  }, [active, query, colour]);
 
   const choose = (slot: number) => {
     setActive(slot);
@@ -172,7 +177,7 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
     return next;
   });
 
-  const hits = found?.slot === active ? found.hits : null;
+  const hits = found?.slot === active && found.colour === colour ? found.hits : null;
   const code = dressedCode(
     Object.fromEntries(Object.entries(rack).map(([slot, piece]) => [slot, piece?.id ?? 0])),
     race === OWN_RACE ? null : { race, gender, choices },
@@ -235,8 +240,9 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
           placeholder={t("searchCount", { count: itemCount })}
           onChange={(e) => setQuery(e.target.value)}
         />
+        <ColourSwatches value={colour} onChange={setColour} />
         {failed && <p role="alert" className="text-sm text-ink-dim">{t("loadFailed")}</p>}
-        {hits && !hits.length && <p className="text-sm text-ink-dim">{t("noFit")}</p>}
+        {hits && !hits.length && <p className="text-sm text-ink-dim">{colour ? t("noFitColour") : t("noFit")}</p>}
         {hits && (
           <ul className="grid max-h-72 grid-cols-1 gap-0.5 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
             {hits.map((item) => (

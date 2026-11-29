@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import itemsJson from "@/data/catalog/items.json";
+import coloursJson from "@/data/catalog/colours.json";
 import displaysJson from "@/data/catalog/displays.json";
 import qualityJson from "@/data/catalog/quality.json";
 import { emptyOutfit } from "@/lib/codec/outfit";
@@ -93,6 +94,37 @@ describe("searching the items", () => {
   it("leaves an item with no icon to the slot's own texture", () => {
     const bare = rows.find((r) => r[2] === 1 && !r[4]);
     if (bare) expect(searchItems(bare[1], SLOT.head, 200).find((h) => h.id === bare[0])?.icon).toBeNull();
+  });
+});
+
+describe("searching the items by colour", () => {
+  const colours = coloursJson as Record<string, string[]>;
+  const iconOf = new Map(rows.map((r) => [r[0], r[4]]));
+  const shows = (colour: string) => (h: { id: number }) => colours[colour].includes(iconOf.get(h.id)!);
+
+  it("finds a slot's items by colour alone, and only that slot's", () => {
+    const hits = searchItems("", SLOT.head, 200, "red");
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.every(shows("red"))).toBe(true);
+    expect(hits.every((h) => invTypeOf.get(h.id) === 1)).toBe(true);
+  });
+
+  it("narrows a name search to the colour", () => {
+    const blue = searchItems("", SLOT.chest, 200, "blue");
+    const word = blue[0].name.split(" ").at(-1)!;
+    const hits = searchItems(word, SLOT.chest, 200, "blue");
+    expect(hits.map((h) => h.id)).toContain(blue[0].id);
+    expect(hits.every(shows("blue"))).toBe(true);
+    expect(hits.length).toBeLessThan(searchItems(word, SLOT.chest, 500).length);
+  });
+
+  it("never offers an item whose icon shows no clear colour", () => {
+    const coloured = new Set(Object.values(colours).flat());
+    const plain = rows.find((r) => r[2] === 1 && r[4] && !coloured.has(r[4]))!;
+    expect(searchItems(plain[1], SLOT.head, 200).map((h) => h.id)).toContain(plain[0]);
+    for (const colour of Object.keys(colours)) {
+      expect(searchItems(plain[1], SLOT.head, 200, colour as never).map((h) => h.id)).not.toContain(plain[0]);
+    }
   });
 });
 
