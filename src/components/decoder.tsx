@@ -1,146 +1,27 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { ClipboardPaste, Loader2, X } from "lucide-react";
+import { ClipboardPaste, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { inspectCode, publishOutfit, removeScreenshot, removeSetPicture, uploadScreenshot, type InspectResult } from "@/app/actions";
+import { inspectCode, loadoutFor, saveLoadout, type InspectResult, type SavedLoadout } from "@/app/actions";
 import { CopyButton } from "@/components/copy-button";
-import { term } from "@/i18n/terms";
+import { VisibilityChoice } from "@/components/loadout-visibility";
 import { LoadoutFacts, SlotList } from "@/components/outfit-breakdown";
 import { ScreenshotThumb } from "@/components/screenshot-thumb";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { encodeOutfit } from "@/lib/codec/outfit";
 import { WORLD_MODES, WORLD_ROWS } from "@/lib/codec/world";
-import { ARMOR_LABEL, ARMOR_TYPES, CLASSES, RACE_LABEL, toCss, type ArmorType, type ClassName } from "@/lib/domain";
-import { DESCRIPTION_MAX, MAX_SCREENSHOT_BYTES, MAX_SCREENSHOTS, SCREENSHOT_TYPES } from "@/lib/limits";
-import { screenshotUrl } from "@/lib/screenshots";
+import { toCss } from "@/lib/domain";
+import type { LoadoutState } from "@/lib/loadouts";
 import { reach } from "@/lib/reach";
-import { shrinkForUpload } from "@/lib/shrink-upload";
 
 type OutfitResult = Extract<InspectResult, { kind: "outfit" }>;
 type WorldResult = Extract<InspectResult, { kind: "world" }>;
-
-const NONE = "__none";
-
-function Choice<T extends string>({
-  id, label, value, options, format = (v) => v, onChange, required = false,
-}: {
-  id: string;
-  label: string;
-  value: T | null;
-  options: readonly T[];
-  format?: (v: T) => string;
-  onChange: (v: T | null) => void;
-  required?: boolean;
-}) {
-  const t = useTranslations("decoder");
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs text-ink-dim">{label}</label>
-      <Select value={value ?? NONE} onValueChange={(v) => onChange(v === NONE ? null : (v as T))}>
-        <SelectTrigger id={id} size="sm" className="w-full bg-surface"><SelectValue /></SelectTrigger>
-        <SelectContent>
-          {!required && <SelectItem value={NONE}>{t("notSet")}</SelectItem>}
-          {options.map((o) => <SelectItem key={o} value={o}>{format(o)}</SelectItem>)}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
-
-/** A saved set and the pictures its game sent of it, offered to the publish form. */
-export interface SetPictures {
-  id: string;
-  /** The name the game saved it under, offered as the title. */
-  name: string;
-  /** The class and race of the character that saved it, offered when the code has none. */
-  className: ClassName | null;
-  race: string | null;
-  gallery: string[];
-}
-
-/** The captures a post will carry, as storage paths, the cover first. */
-function Screenshots({
-  images, onChange, fromSet,
-}: {
-  images: string[];
-  onChange: (images: string[]) => void;
-  fromSet: SetPictures | null;
-}) {
-  const t = useTranslations("decoder");
-  const [uploading, startUpload] = useTransition();
-  const unreachable = useTranslations("layout")("unreachable");
-  const full = images.length >= MAX_SCREENSHOTS;
-
-  function remove(path: string) {
-    onChange(images.filter((x) => x !== path));
-    // A game's picture belongs to its set until it is published: taking it off the
-    // form takes it off the set.
-    if (fromSet?.gallery.includes(path)) void removeSetPicture(fromSet.id, path);
-    else void removeScreenshot(path);
-  }
-
-  function upload(event: React.ChangeEvent<HTMLInputElement>) {
-    const files = [...(event.target.files ?? [])].slice(0, MAX_SCREENSHOTS - images.length);
-    event.target.value = "";
-    startUpload(async () => {
-      const added: string[] = [];
-      for (const file of files) {
-        const r = await reach(async () => {
-          const form = new FormData();
-          form.set("file", await shrinkForUpload(file, MAX_SCREENSHOT_BYTES));
-          return uploadScreenshot(form);
-        }, unreachable);
-        if (r.ok) added.push(r.value);
-        else toast.error(r.error);
-      }
-      onChange([...images, ...added]);
-    });
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="text-xs text-ink-dim">
-        {t("shotsLead", { max: MAX_SCREENSHOTS })}
-        {fromSet && fromSet.gallery.length > 0 && t("fromGame")}
-      </p>
-      {images.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
-          {images.map((path, i) => (
-            <li key={path} className="relative size-16 overflow-hidden rounded-md border border-line">
-              <ScreenshotThumb src={screenshotUrl(path)} alt={t("shot", { index: i + 1 })} sizes="4rem" className="object-cover" />
-              <button
-                type="button"
-                aria-label={t("removeShot", { index: i + 1 })}
-                onClick={() => remove(path)}
-                className="absolute top-0.5 right-0.5 rounded-full bg-black/70 p-0.5 text-ink"
-              >
-                <X className="size-3" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <label className="pill self-start">
-        {uploading && <Loader2 className="size-3.5 animate-spin" />}
-        {t("upload")}
-        <input
-          type="file"
-          multiple
-          accept={SCREENSHOT_TYPES.join(",")}
-          disabled={full || uploading}
-          onChange={upload}
-          className="sr-only"
-        />
-      </label>
-    </div>
-  );
-}
 
 /** The published look a code came from, by way of the Dressing room. */
 export interface RemixOf {
@@ -149,78 +30,69 @@ export interface RemixOf {
   author: string | null;
 }
 
-/** What the form offers before anyone chooses: read from the code, or from the set it came from. */
-interface Suggested {
-  title: string;
-  className: ClassName | null;
-  armor: ArmorType | null;
-  race: string | null;
-}
-
-/** `code` is null until a valid loadout code is pasted; the form can be filled in before that. */
-function PublishForm({ code, remixOf, fromSet, suggested }: {
+/**
+ * Keeping a pasted look: its one picture, a name, private or public, and one button.
+ * `state` is null until the account's own copy of the look has been looked up, and
+ * `signedIn` false when there is no account to look in.
+ */
+function KeepForm({ code, state, signedIn, remixOf, onSaved }: {
+  /** Null until a valid loadout code is pasted. */
   code: string | null;
+  state: LoadoutState | null;
+  signedIn: boolean;
   remixOf: RemixOf | null;
-  fromSet: SetPictures | null;
-  suggested: Suggested;
+  onSaved: () => void;
 }) {
   const t = useTranslations("decoder");
-  const tw = useTranslations();
+  const unreachable = useTranslations("layout")("unreachable");
   const [credit, setCredit] = useState(remixOf !== null);
-  // A field follows the pasted code until someone changes it; then their choice stays,
-  // "Not set" included. Undefined means nobody has chosen yet.
-  const [titleChoice, setTitle] = useState<string | undefined>(undefined);
-  const [classChoice, setClassName] = useState<ClassName | null | undefined>(undefined);
-  const [armorChoice, setArmor] = useState<ArmorType | null | undefined>(undefined);
-  const [raceChoice, setRace] = useState<string | null | undefined>(undefined);
-  const title = titleChoice ?? suggested.title;
-  const className = classChoice === undefined ? suggested.className : classChoice;
-  const armor = armorChoice === undefined ? suggested.armor : armorChoice;
-  const race = raceChoice === undefined ? suggested.race : raceChoice;
-  const [description, setDescription] = useState("");
-  const [gallery, setGallery] = useState<string[]>(fromSet?.gallery ?? []);
-  // Which code was published, so pasting another one offers the form again.
-  const [published, setPublished] = useState<{ id: string; code: string } | null>(null);
+  // The name and the choice follow the account's copy until someone changes them.
+  const [nameChoice, setName] = useState<string | undefined>(undefined);
+  const [publicChoice, setPublic] = useState<boolean | undefined>(undefined);
+  const name = nameChoice ?? state?.name ?? "";
+  const canBePublic = state?.canBePublic ?? false;
+  const isPublic = (publicChoice ?? state?.isPublic ?? false) && canBePublic;
+  // What the last press did, for the code it did it to.
+  const [saved, setSaved] = useState<({ code: string } & SavedLoadout) | null>(null);
   const [error, setError] = useState<{ text: string; existing?: string } | null>(null);
   const [pending, start] = useTransition();
-  const unreachable = useTranslations("layout")("unreachable");
+  const ready = code !== null && state !== null;
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!code || gallery.length === 0) return;
+    if (!code || !state) return;
     setError(null);
     start(async () => {
-      const r = await reach(() => publishOutfit({
-        title,
+      const r = await reach(() => saveLoadout({
+        setId: state.setId ?? undefined,
         code,
-        className: className ?? undefined,
-        armor: armor ?? undefined,
-        race: race ?? undefined,
-        description,
-        gallery,
+        name,
+        isPublic,
         remixedFrom: credit && remixOf ? remixOf.id : undefined,
       }), unreachable);
       if (!r.ok) {
         setError({ text: r.error, existing: "existing" in r ? r.existing : undefined });
         return;
       }
-      setPublished({ id: r.id, code });
-      toast.success(t("published"));
+      setSaved({ code, ...r.value });
+      setPublic(undefined);
+      onSaved();
     });
-  }
-
-  if (published && published.code === code) {
-    return (
-      <p className="text-sm text-ink-dim">
-        {t.rich("publishedOpen", {
-          open: (c) => <Link href={`/community-gallery/${published.id}`} className="text-amber underline underline-offset-2">{c}</Link>,
-        })}
-      </p>
-    );
   }
 
   return (
     <form id="publish" onSubmit={submit} className="flex scroll-mt-24 flex-col gap-3">
+      {state?.picture && (
+        // The Gallery's own 4:5 frame, from the top: the picture the game took, whole, as it will be shown.
+        <div className="relative mx-auto aspect-[4/5] w-full max-w-sm overflow-hidden rounded-md border border-line">
+          <ScreenshotThumb
+            src={state.picture}
+            alt={t("pictureAlt", { name: name || t("thisLoadout") })}
+            sizes="(min-width: 1024px) 24rem, 90vw"
+            className="object-cover object-top"
+          />
+        </div>
+      )}
       {remixOf && (
         <label className="flex items-center gap-2 text-sm text-ink-dim">
           <input type="checkbox" checked={credit} onChange={(e) => setCredit(e.target.checked)} />
@@ -234,40 +106,13 @@ function PublishForm({ code, remixOf, fromSet, suggested }: {
         </label>
       )}
       <div className="flex flex-col gap-1">
-        <label htmlFor="outfit-title" className="text-xs text-ink-dim">{t("title")}</label>
-        <Input id="outfit-title" value={title} maxLength={80} required onChange={(e) => setTitle(e.target.value)} className="bg-surface" />
+        <label htmlFor="loadout-name" className="text-xs text-ink-dim">{t("name")}</label>
+        <Input id="loadout-name" value={name} maxLength={80} required onChange={(e) => setName(e.target.value)} className="bg-surface" />
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Choice id="outfit-class" label={t("class")} value={className} options={CLASSES} format={(c) => term(tw, "class", c)} onChange={setClassName} />
-        <Choice id="outfit-armor" label={t("armor")} value={armor} options={ARMOR_TYPES} format={(a) => term(tw, "armor", a, ARMOR_LABEL[a])} onChange={setArmor} />
-        <Choice
-          id="outfit-race"
-          label={t("race")}
-          value={race}
-          options={Object.keys(RACE_LABEL)}
-          format={(k) => term(tw, "race", k, RACE_LABEL[k])}
-          onChange={setRace}
-        />
+      <div className="flex flex-wrap items-center gap-3">
+        <VisibilityChoice name={name || t("thisLoadout")} isPublic={isPublic} canBePublic={ready && canBePublic} busy={pending} onChange={setPublic} />
+        {ready && !canBePublic && <p className="text-xs text-ink-faint">{t("noPicture")}</p>}
       </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="outfit-description" className="flex justify-between text-xs text-ink-dim">
-          <span>{t.rich("description", { optional: (c) => <span className="text-ink-faint">{c}</span> })}</span>
-          {description.length > DESCRIPTION_MAX - 80 && (
-            <span className={`nums ${description.length > DESCRIPTION_MAX ? "text-bad" : "text-ink-faint"}`}>
-              {DESCRIPTION_MAX - description.length}
-            </span>
-          )}
-        </label>
-        <Textarea
-          id="outfit-description"
-          value={description}
-          rows={3}
-          placeholder={t("inspired")}
-          onChange={(e) => setDescription(e.target.value)}
-          className="max-h-48 resize-none bg-surface"
-        />
-      </div>
-      <Screenshots images={gallery} onChange={setGallery} fromSet={fromSet} />
       {error && (
         <p role="alert" className="text-sm text-bad">
           {error.text}
@@ -279,14 +124,22 @@ function PublishForm({ code, remixOf, fromSet, suggested }: {
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" size="sm" disabled={pending || !code || gallery.length === 0}>
+        <Button type="submit" size="sm" disabled={pending || !ready}>
           {pending && <Loader2 className="size-4 animate-spin" />}
-          {t("publish")}
+          {state?.setId ? t("save") : t("add")}
         </Button>
-        {!code ? (
+        {!signedIn ? (
+          <p className="text-xs text-ink-faint">{t("signInFirst")}</p>
+        ) : !code ? (
           <p className="text-xs text-ink-faint">{t("pasteFirst")}</p>
-        ) : gallery.length === 0 && (
-          <p className="text-xs text-ink-faint">{t("addShot")}</p>
+        ) : saved && saved.code === code && !pending && (
+          <p role="status" className="text-xs text-good">
+            {saved.isPublic && saved.lookId
+              ? t.rich("keptPublic", {
+                  open: (c) => <Link href={`/community-gallery/${saved.lookId}`} className="text-amber underline underline-offset-2">{c}</Link>,
+                })
+              : t("keptPrivate", { added: String(saved.added) })}
+          </p>
         )}
       </div>
     </form>
@@ -360,18 +213,23 @@ function WorldResultView({ result, code }: { result: WorldResult; code: string }
   );
 }
 
-export function Decoder({ initial = "", canPublish = false, remixOf = null, fromSet = null }: {
+export function Decoder({ initial = "", canPublish = false, signedIn = false, remixOf = null, saved = null }: {
   initial?: string;
+  /** False where nothing can be kept: the built-in looks, with no database behind them. */
   canPublish?: boolean;
+  signedIn?: boolean;
   remixOf?: RemixOf | null;
-  /** The saved set `initial` came from, whose pictures are offered while it is unchanged. */
-  fromSet?: SetPictures | null;
+  /** Where `initial` stands in the account, when the page already knows: shown until the code changes. */
+  saved?: LoadoutState | null;
 }) {
   const t = useTranslations("decoder");
+  const router = useRouter();
   const [text, setText] = useState(initial);
   const [result, setResult] = useState<InspectResult | null>(null);
   // Slots handed back to the wearer's gear, as the game's own slot clear does. A new code starts with none.
   const [removed, setRemoved] = useState<number[]>([]);
+  // The account's copy of the look, with the code it was looked up for.
+  const [found, setFound] = useState<{ code: string; state: LoadoutState | null } | null>(null);
   const [pending, start] = useTransition();
   const unreachable = useTranslations("layout")("unreachable");
 
@@ -388,15 +246,17 @@ export function Decoder({ initial = "", canPublish = false, remixOf = null, from
     );
     return encodeOutfit({ ...outfit.outfit, slots });
   }, [outfit, removed]);
-  // A set's pictures show its look: an edited look starts with none.
-  const pictures = text === initial && removed.length === 0 ? fromSet : null;
-  const suggested = useMemo<Suggested>(() => ({
-    title: fromSet?.name ?? "",
-    className: fromSet?.className ?? null,
-    armor: outfit?.resolved.armor ?? null,
-    // A race the look changes to beats the race of the character who saved it.
-    race: outfit?.resolved.raceKey ?? fromSet?.race ?? null,
-  }), [fromSet, outfit]);
+  const untouched = text === initial && removed.length === 0;
+  const state = found && found.code === code ? found.state : untouched ? saved : null;
+
+  const lookUp = useCallback(async (of: string) => {
+    try {
+      const next = await loadoutFor(of);
+      setFound({ code: of, state: next });
+    } catch {
+      // The form keeps what it had: a press will say what is wrong.
+    }
+  }, []);
 
   useEffect(() => {
     if (!text.trim()) {
@@ -413,12 +273,27 @@ export function Decoder({ initial = "", canPublish = false, remixOf = null, from
     return () => clearTimeout(handle);
   }, [text, unreachable]);
 
+  // The account's copy is looked up when the code changes, and again whenever the player
+  // comes back to this window: the picture arrives while they are in the game.
+  useEffect(() => {
+    if (!canPublish || !signedIn || !code) return;
+    void lookUp(code);
+    const back = () => void lookUp(code);
+    window.addEventListener("focus", back);
+    return () => window.removeEventListener("focus", back);
+  }, [canPublish, signedIn, code, lookUp]);
+
   async function paste() {
     try {
       change(await navigator.clipboard.readText());
     } catch {
       toast.error(t("clipboardRefused"));
     }
+  }
+
+  function kept() {
+    if (code) void lookUp(code);
+    router.refresh();
   }
 
   return (
@@ -455,9 +330,16 @@ export function Decoder({ initial = "", canPublish = false, remixOf = null, from
           ) : (
             <EmptyPanel />
           )}
-          <section className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4" aria-label={t("publishLabel")}>
-            <h2 className="text-base">{t("publishIt")}</h2>
-            <PublishForm key={pictures ? "set" : "code"} code={code} remixOf={remixOf} fromSet={pictures} suggested={suggested} />
+          <section className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4" aria-label={t("keepLabel")}>
+            <h2 className="text-base">{t("keepIt")}</h2>
+            <KeepForm
+              key={untouched && saved ? "saved" : "code"}
+              code={untouched && saved && !code ? initial : code}
+              state={state}
+              signedIn={signedIn}
+              remixOf={remixOf}
+              onSaved={kept}
+            />
           </section>
         </div>
       ) : (

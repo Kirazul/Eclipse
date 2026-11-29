@@ -281,7 +281,7 @@
     "button": "Sign in",
     "discord": "Continue with Discord",
     "title": "Sign in to Eclipse",
-    "description": "Publish your looks, upload screenshots and vote."
+    "description": "Keep your loadouts, make them public and vote."
   },
   "settings": {
     "saved": "Name saved",
@@ -459,7 +459,7 @@
     "ground": "A ground mount.",
     "yourSet": "Your set",
     "signInForSets": "Sign in to see the sets your game backed up.",
-    "privateSet": "Only you can see this set. Publish it below to share it with everyone.",
+    "privateSet": "One of your loadouts. Choose below whether it stays private or shows in the Community Gallery.",
     "publish": "Publish a look",
     "random": "Random look",
     "builtin": "These are the game's own item sets and one look saved in Eclipse, each a code you can wear today. Community publishing is not open yet, so nothing here has an author or votes.",
@@ -797,28 +797,11 @@
   },
   "loadouts": {
     "import": "Import",
-    "importLead": "Paste an ECA1: loadout or an ECW1: world code to see what it holds{live, select, true {, edit it, or publish it with your screenshots} other { and edit it}}. Use Share in the game to get one.",
+    "importLead": "Paste an ECA1: loadout or an ECW1: world code to see what it holds{live, select, true {, name it and keep it with your loadouts, private or public} other { and edit it}}. Use Share in the game to get one.",
     "waiting": "Waiting for its first sync",
     "synced": "Synced {when}",
     "linked": "Linked {when}",
-    "pictures": "{count, plural, one {# picture} other {# pictures}} from your game",
-    "pictureAlt": "{name}, picture {index}",
-    "ready": "Ready to publish",
-    "readyLead": "Pictures your game sent wait here, private to you, until you publish their look to the Community Gallery.",
-    "picturesFull": "Your game has {max} pictures waiting here, as many as it can. Publish or remove some, and new looks get pictures again.",
-    "publish": "Publish",
-    "readyHow": "Publish puts a look in the Community Gallery as it is, titled with its loadout's name. Choose Edit first to change its title, details or pictures before it goes public.",
-    "editFirst": "Edit first",
-    "choose": "Choose {name}",
-    "chooseAll": "Choose all",
-    "chooseNone": "Clear choice",
-    "publishChosen": "{count, plural, =0 {Publish selected} other {Publish # selected}}",
-    "publishedAll": "{count, plural, one {# look published} other {# looks published}} to the Community Gallery",
-    "publishedSome": "Published {published} of {total}. The reason the rest were not is under each one.",
-    "publishStopped": "Published {published} of {total}. The rest were not published: {reason}",
-    "published": "Your Published Loadouts",
-    "seeAll": "See all {count}",
-    "noneYet": "You haven't published a look yet. Open one of your loadouts below to publish it.",
+    "picturesFull": "Your game has {max} pictures waiting here, as many as it can. Make some loadouts public or remove some, and new ones get pictures again.",
     "open": "Open {name}",
     "updated": "Updated {when}",
     "signInNote": "Sign in to see the loadouts saved in your game.",
@@ -826,7 +809,14 @@
     "notOpen": "Loadouts are not open yet: the community database is not connected.",
     "games": "Linked games",
     "gamesLead": "Link your game to back up your loadouts, restore them on another PC and send looks from this site straight into the game.",
-    "empty": "Nothing here yet. Loadouts you save in a linked game appear here, and so do looks you send from the <gallery>Community Gallery</gallery>."
+    "empty": "Nothing here yet. Loadouts you save in a linked game appear here, and so do looks you send from the <gallery>Community Gallery</gallery>.",
+    "visibility": "Who can see {name}",
+    "private": "Private",
+    "public": "Public",
+    "nowPublic": "{name} is in the Community Gallery",
+    "nowPrivate": "Only you can see {name} now",
+    "noPicture": "Its picture arrives from your game. Then it can be public.",
+    "publicPage": "Your public looks"
   },
   "gameSync": {
     "link": "Link a game",
@@ -838,9 +828,6 @@
     "unlinkedHint": "Your loadouts stay here. It keeps its own copies.",
     "unlink": "Unlink",
     "remove": "Remove {name}",
-    "more": "More options for {name}",
-    "moreShort": "More options",
-    "publish": "Publish",
     "removeShort": "Remove",
     "removed": "Set removed",
     "removeTitle": "Remove {name}?",
@@ -848,26 +835,10 @@
     "keep": "Keep it"
   },
   "decoder": {
-    "notSet": "Not set",
-    "shotsLead": "Screenshots from the Showcase studio, at least one and up to {max}. The first is the cover.",
-    "fromGame": " The ones your game sent are already here.",
-    "shot": "Screenshot {index}",
-    "removeShot": "Remove screenshot {index}",
-    "upload": "Upload from this computer",
-    "published": "Published to the Community Gallery",
-    "publishedOpen": "Published. <open>Open it in the Community Gallery</open>",
     "basedOn": "Based on <look>{title}</look>",
     "basedOnBy": " by {author}",
-    "title": "Title",
-    "class": "Class",
-    "armor": "Armor",
-    "race": "Race",
-    "description": "Description <optional>(optional)</optional>",
-    "inspired": "What inspired it?",
     "openIt": "Open it",
-    "publish": "Publish to the Community Gallery",
     "pasteFirst": "Paste a loadout code above first.",
-    "addShot": "Add a screenshot to publish.",
     "holds": "What the code holds",
     "pieceCount": "{count, plural, one {# piece} other {# pieces}}",
     "copyEdited": "Copy edited code",
@@ -882,19 +853,24 @@
     "paste": "Paste from clipboard",
     "reading": "Reading the code",
     "valid": "Valid {kind, select, world {world} other {loadout}} code",
-    "publishLabel": "Publish",
-    "publishIt": "Publish it"
+    "name": "Name",
+    "thisLoadout": "this loadout",
+    "pictureAlt": "The picture your game took of {name}",
+    "noPicture": "Public needs its picture, which arrives when you share this loadout from the game.",
+    "add": "Add to my loadouts",
+    "save": "Save",
+    "signInFirst": "Sign in to keep it with your loadouts.",
+    "keptPublic": "It is with your loadouts, and public. <open>Open it in the Community Gallery</open>",
+    "keptPrivate": "{added, select, true {Added to your loadouts. Your game gets it at its next sync.} other {Saved. Only you can see it.}}",
+    "keepLabel": "Keep this loadout",
+    "keepIt": "Your loadout"
   },
   "preview": {
     "notice": "The 3D preview is a close guide, not an exact match. Some pieces may not show up or may look a little different than in game.",
     "tryInGame": "Try the code in game before you share it."
   },
   "set": {
-    "back": "Loadouts",
-    "pictures": "Pictures from your game",
-    "sent": "Your game sent {count, plural, one {1 picture} other {# pictures}} of this look. {count, plural, one {It is} other {They are}} already in the publish form: give the look a title and publish it.",
-    "pictureAlt": "Picture {index} from your game",
-    "goToForm": "Go to the publish form"
+    "back": "Loadouts"
   },
   "dressing": {
     "ownGear": "Your own gear",
@@ -1040,7 +1016,7 @@
     },
     "loadouts": {
       "title": "Loadouts: import Eclipse codes",
-      "description": "Paste an Eclipse loadout or world code to see what it holds, edit it, or publish it with your screenshots, and back up the loadouts saved in your game."
+      "description": "Paste an Eclipse loadout or world code to see what it holds, keep it with your loadouts and choose which are public. Your game's loadouts are backed up here."
     },
     "dressingRoom": {
       "title": "Dressing room: build a WoW 3.3.5a look",

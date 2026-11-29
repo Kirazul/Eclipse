@@ -21,5 +21,3 @@ export const CODE_MAX = 32768;
 export const GAME_PICTURES_MAX = 60;
 
 export const MAX_SCREENSHOTS = 6;
-export const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024;
-export const SCREENSHOT_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;

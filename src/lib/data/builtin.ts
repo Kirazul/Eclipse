@@ -217,12 +217,6 @@ export const builtinRepository: Repository = {
   async dismissCommentReports() {
     return { ok: false, error: NOT_LIVE };
   },
-  async uploadScreenshot() {
-    return { ok: false, error: NOT_LIVE };
-  },
-  async removeScreenshot() {
-    return { ok: false, error: NOT_LIVE };
-  },
   async deleteOutfit() {
     return { ok: false, error: NOT_LIVE };
   },

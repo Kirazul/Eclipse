@@ -9,7 +9,7 @@ const SOURCES = [
   "src/lib/data/builtin.ts",
   "src/lib/comments.ts",
   "src/lib/data/types.ts",
-  "src/lib/publish-sets.ts",
+  "src/lib/loadouts.ts",
   ...readdirSync("src/lib/codec").filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts")).map((f) => `src/lib/codec/${f}`),
 ];
 
