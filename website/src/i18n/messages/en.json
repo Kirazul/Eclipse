@@ -306,6 +306,7 @@
     "looks": "{count, plural, one {# look} other {# looks}}",
     "button": "Search",
     "buttonTitle": "Search (Ctrl K)",
+    "seeAll": "See all results for “{q}”",
     "page": {
       "gallery": "Community Gallery",
       "pictures": "Looks with pictures",
@@ -316,6 +317,24 @@
       "features": "Features",
       "download": "Download Eclipse"
     }
+  },
+  "searchPage": {
+    "metaTitle": "Search",
+    "title": "Search results",
+    "filters": "Filters",
+    "tab": {
+      "all": "All",
+      "looks": "Looks",
+      "people": "People",
+      "mounts": "Mounts",
+      "pages": "Pages"
+    },
+    "prompt": "Search for a look, a person, a mount or a page.",
+    "none": "Nothing matches “{q}”.",
+    "noneHere": "Nothing here matches “{q}”. Try All.",
+    "seeAll": "See all",
+    "lookCount": "{count, plural, one {# look} other {# looks}} with that in the title",
+    "moreInGallery": "See the rest in the Community Gallery"
   },
   "support": {
     "title": "Eclipse is free",
@@ -488,7 +507,8 @@
     "gallery": "Loading the Community Gallery",
     "creator": "Loading the creator",
     "loadouts": "Loading your loadouts",
-    "loadout": "Loading the loadout"
+    "loadout": "Loading the loadout",
+    "search": "Searching"
   },
   "guide": {
     "title": "Setup",
