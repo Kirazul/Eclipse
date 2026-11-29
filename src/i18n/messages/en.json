@@ -750,6 +750,7 @@
     "Tattoo": "Tattoo"
   },
   "shots": {
+    "notInPreview": "Not in the preview: {slots}.",
     "zoomOut": "Zoom out",
     "zoomIn": "Zoom in",
     "close": "Close",
