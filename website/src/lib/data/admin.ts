@@ -38,6 +38,12 @@ async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
+/**
+ * Records this week's Look of the Week for the profile badge. The database picks the look
+ * itself; a second run in the same week records nothing. Returns the look it recorded.
+ */
+export const recordLookOfTheWeek = () => call<string | null>("record_look_of_the_week");
+
 /** The Discord account behind a look, or null for one of the game's own sets. */
 export const discordIdOfLook = (look: string) => call<string | null>("discord_id_of_look", { look });
 

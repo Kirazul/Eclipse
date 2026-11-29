@@ -27,6 +27,13 @@ vi.mock("@/lib/discord-roles", () => ({
   syncCreators: async () => (synced++, 0),
 }));
 
+let recorded = 0;
+let adminOn = true;
+vi.mock("@/lib/data/admin", () => ({
+  adminConfigured: () => adminOn,
+  recordLookOfTheWeek: async () => (recorded++, null),
+}));
+
 const { GET } = await import("./route");
 const { siteUrl } = await import("@/lib/site");
 
@@ -61,6 +68,8 @@ beforeEach(() => {
   rolesHang = false;
   order.length = 0;
   later.length = 0;
+  recorded = 0;
+  adminOn = true;
   vi.stubEnv("CRON_SECRET", "cron-secret");
   vi.stubEnv("DISCORD_WEBHOOK_URL", HOOK);
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
@@ -142,6 +151,32 @@ describe("the weekly Discord post", () => {
     await settle();
     expect(crowned).toEqual([post.id]);
     expect(synced).toBe(1);
+  });
+
+  it("records the win for its creator's profile badge", async () => {
+    pick = { post, votes: 4 };
+    await call("Bearer cron-secret");
+    await settle();
+    expect(recorded).toBe(1);
+  });
+
+  it("records nothing in a quiet week, or without the database key", async () => {
+    await call("Bearer cron-secret");
+    await settle();
+    adminOn = false;
+    pick = { post, votes: 4 };
+    await call("Bearer cron-secret");
+    await settle();
+    expect(recorded).toBe(0);
+  });
+
+  it("still records the win when the roles fail", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    rolesFail = true;
+    pick = { post, votes: 4 };
+    await call("Bearer cron-secret");
+    await settle();
+    expect(recorded).toBe(1);
   });
 
   it("takes the role back in a quiet week, also with no webhook", async () => {
