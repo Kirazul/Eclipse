@@ -26,7 +26,8 @@ export function LanguageSwitcher({ className = "icon-btn", withName = false }: {
       className={className}
       lang={next}
       disabled={pending}
-      aria-label={t("switchTo", { language: LOCALE_NAMES[next] })}
+      // A spoken label must hold the words on the button (WCAG 2.5.3), so the short button leads with its code.
+      aria-label={withName ? t("switchTo", { language: LOCALE_NAMES[next] }) : `${next.toUpperCase()}: ${t("switchTo", { language: LOCALE_NAMES[next] })}`}
       title={t("switchTo", { language: LOCALE_NAMES[next] })}
       onClick={() => start(async () => {
         try {
