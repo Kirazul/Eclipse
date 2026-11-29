@@ -6,20 +6,25 @@ import { resolveOutfit } from "@/lib/catalog";
 import { decodeOutfit } from "@/lib/codec/outfit";
 import { commentPage } from "@/lib/comments";
 import { getOutfit } from "@/lib/data";
+import type { OutfitPost } from "@/lib/data/types";
+import { lookStructuredData } from "@/lib/seo";
 import { OPEN_GRAPH } from "@/lib/site";
 
 type Props = { params: Promise<{ id: string }>; searchParams?: Promise<{ comments?: string | string[] }> };
 
 // A link pasted in Discord should say what the look is made of.
+/** The search and preview text: how many pieces, and the first few by name. */
+function describe(post: OutfitPost, t: Awaited<ReturnType<typeof getTranslations<"look">>>) {
+  const decoded = decodeOutfit(post.code);
+  const names = decoded.ok ? resolveOutfit(decoded.outfit).slots.flatMap((s) => s.name ?? []) : [];
+  return names.length ? t("metaPieces", { count: names.length, names: names.slice(0, 3).join(", ") }) : t("metaPlain");
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await getOutfit((await params).id);
   const t = await getTranslations("look");
   if (!post) return { title: t("metaTitle") };
-  const decoded = decodeOutfit(post.code);
-  const names = decoded.ok ? resolveOutfit(decoded.outfit).slots.flatMap((s) => s.name ?? []) : [];
-  const description = names.length
-    ? t("metaPieces", { count: names.length, names: names.slice(0, 3).join(", ") })
-    : t("metaPlain");
+  const description = describe(post, t);
   const url = `/community-gallery/${post.id}`;
   // A look with a screenshot shows it in the preview; one without keeps the site's image.
   const images = post.gallery.length ? [{ url: `${url}/cover`, width: 1200, height: 630, alt: post.title }] : undefined;
@@ -37,8 +42,13 @@ export default async function OutfitPage({ params, searchParams }: Props) {
   if (!post) notFound();
   // ?comments=2 and on reach back past the newest comments, a page at a time.
   const comments = commentPage((await searchParams)?.comments);
+  const t = await getTranslations("look");
   return (
     <main id="main" className="wrap py-10">
+      {/* Only a public look is for search engines; a private one is its author's alone. */}
+      {!post.isPrivate && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: lookStructuredData(post, describe(post, t)) }} />
+      )}
       <OutfitDetail post={post} commentPage={comments} />
     </main>
   );
