@@ -24,6 +24,18 @@
 //   answer    ok <pictures on the set> | unlinked | missing | set-full | account-full
 //             | busy | too-large | unreadable | bad-request | unavailable
 //
+// Which saved sets have no picture, so the game can take them by itself, with nothing
+// for its player to choose or approve (POST /api/game/pictures):
+//
+//   request   eclipse-pictures 1
+//
+//   answer    ok
+//             none <b64 name>      one line per saved set of the account that has no picture
+//             | unlinked | bad-request | unavailable
+//
+// At most 100 names, the set changed longest ago first. A site older than this answers
+// 404, and the game then takes no pictures on the site's word.
+//
 // Whether a newer overlay is out, asked once a launch (POST /api/game/version, no
 // token). The game sends its own build; the site holds the comparison, so a change to
 // it needs no new DLL:
@@ -210,6 +222,25 @@ export function parseShotRequest(body: string): { name: string; image: Buffer } 
 
 export function formatShotAnswer(answer: { status: ShotStatus; count?: number }): string {
   return answer.status === "ok" ? `ok ${answer.count ?? 0}` : answer.status;
+}
+
+export const PICTURES_HEADER = "eclipse-pictures 1";
+
+/** As many names as one answer lists; a game with more asks again once these have their pictures. */
+export const MAX_UNPICTURED = 100;
+
+export type PicturesStatus = "ok" | "unlinked" | "bad-request" | "unavailable";
+
+/** True for the one request there is: the header, and nothing else. */
+export function parsePicturesRequest(body: string): boolean {
+  const said = lines(body);
+  return said.length === 1 && said[0] === PICTURES_HEADER;
+}
+
+/** `names` are the saved sets with no picture, listed only under ok. */
+export function formatPicturesAnswer(answer: { status: PicturesStatus; names?: string[] }): string {
+  if (answer.status !== "ok") return answer.status;
+  return ["ok", ...(answer.names ?? []).filter(nameFits).slice(0, MAX_UNPICTURED).map((name) => `none ${encode(name)}`)].join("\n");
 }
 
 export const VERSION_HEADER = "eclipse-version 1";

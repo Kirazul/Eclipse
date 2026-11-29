@@ -142,7 +142,7 @@ export interface GameSet {
   name: string;
   code: string;
   updatedAt: string;
-  /** Pictures the game's Showcase studio sent of this look: storage paths, as a post's. */
+  /** Pictures the game sent of this look, as storage paths, the newest last. The newest is the one shown. */
   gallery: string[];
   /** The class and race of the character that last saved it, as its game said. */
   className: ClassName | null;
@@ -261,9 +261,6 @@ export interface Repository {
   listCommentReports(): Promise<ReportedComment[]>;
   /** Moderators only: keeps a reported comment and marks its reports so far as read. */
   dismissCommentReports(id: string): Promise<WriteResult<string>>;
-  /** Compresses and stores a screenshot, and returns its storage path. */
-  uploadScreenshot(file: File): Promise<WriteResult<string>>;
-  removeScreenshot(path: string): Promise<WriteResult<string>>;
   /** Removes a look and its screenshots: the author's own, or any for a moderator. */
   deleteOutfit(id: string): Promise<WriteResult<string>>;
   /** The author's own look, hidden from everyone else or shown again. Returns the new state. */
@@ -274,6 +271,11 @@ export interface Repository {
   listGameLinks(): Promise<GameLink[]>;
   listGameSets(): Promise<GameSet[]>;
   getGameSet(id: string): Promise<GameSet | null>;
+  /**
+   * The cover of the public look that has each of these codes, as a storage path by code.
+   * Only what the Gallery already shows everyone; a code with no pictured public look is left out.
+   */
+  publicPictures(codes: string[]): Promise<Record<string, string>>;
   /** A short code for the game to trade for its own token. It lasts ten minutes. */
   newGameLinkCode(): Promise<WriteResult<{ code: string; expiresAt: string }>>;
   unlinkGame(id: string): Promise<WriteResult<string>>;
