@@ -49,8 +49,9 @@ describe("a look opened from the Wardrobe", () => {
 describe("the dressing room page", () => {
 
   it("offers every slot that shows on a character, and only those", () => {
-    for (const slot of VISIBLE_SLOTS) expect(html).toContain(`aria-label="Choose ${SLOT_NAMES[slot]}"`);
-    expect(html).not.toContain('aria-label="Choose Neck"');
+    // Each slot is a button named by what it shows: the piece, then the slot's name.
+    for (const slot of VISIBLE_SLOTS) expect(html).toContain(`<span class="piece__slot block">${SLOT_NAMES[slot]}</span>`);
+    expect(html).not.toContain('<span class="piece__slot block">Neck</span>');
   });
 
   it("offers the game's sets, but opens with none on the rack", () => {

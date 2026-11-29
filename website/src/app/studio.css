@@ -215,7 +215,8 @@
   font-weight: 600;
   line-height: 1.25;
 }
-.piece__slot { font-size: 0.72rem; color: var(--ink-faint); }
+/* --ink-dim, not --ink-faint: small text on the slot's raised panel needs AA contrast. */
+.piece__slot { font-size: 0.72rem; color: var(--ink-dim); }
 
 /* The gallery: a portrait stage, or a square one for a square capture. */
 .gallery__frame {
