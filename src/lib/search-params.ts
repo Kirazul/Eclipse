@@ -2,6 +2,7 @@ import {
   createParser, createSearchParamsCache, parseAsBoolean, parseAsInteger, parseAsString, parseAsStringLiteral,
 } from "nuqs/server";
 import { ARMOR_TYPES, CATEGORIES, CLASSES, RACE_LABEL, SEXES, SORTS } from "@/lib/domain";
+import { SEARCH_TYPES } from "@/lib/search";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // An author comes from a shareable link, and Postgres rejects a malformed uuid.
@@ -29,6 +30,12 @@ export const wardrobeParsers = {
   page: parseAsInteger.withDefault(1),
 };
 export const wardrobeCache = createSearchParamsCache(wardrobeParsers);
+
+/** The search page's query and which of its lists is open. */
+export const searchCache = createSearchParamsCache({
+  q: parseAsString.withDefault(""),
+  type: parseAsStringLiteral(SEARCH_TYPES).withDefault("all"),
+});
 
 /**
  * A filter's choices: those some public look has, so none leads to an empty page, and the
