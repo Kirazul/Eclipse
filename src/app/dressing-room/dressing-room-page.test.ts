@@ -59,6 +59,14 @@ describe("the dressing room page", () => {
     expect(html).not.toMatch(/in the 3D preview/);
   });
 
+  it("offers the pieces by the colour of their icons, any colour to start with", () => {
+    expect(html).toMatch(/role="group" aria-label="Icon colour"/);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Any colour</);
+    for (const name of ["Red", "Yellow and gold", "Grey and white", "Black"]) {
+      expect(html).toContain(`aria-pressed="false" aria-label="${name}"`);
+    }
+  });
+
   it("has no code to copy before anything is chosen", () => {
     expect(html).not.toContain('aria-label="Copy code"');
   });
@@ -87,6 +95,13 @@ describe("the items route", () => {
   it("answers nothing for a slot it cannot read", async () => {
     expect(await ask("?slot=abc")).toEqual([]);
     expect(await ask("")).toEqual([]);
+  });
+
+  it("answers one slot's items of a colour, and nothing for a colour it does not know", async () => {
+    const blue = await ask("?slot=0&colour=blue");
+    expect(blue.length).toBeGreaterThan(0);
+    expect(blue).not.toEqual(await ask("?slot=0"));
+    expect(await ask("?slot=0&colour=white")).toEqual([]);
   });
 });
 
