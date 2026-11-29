@@ -175,7 +175,8 @@ export function OutfitPoster({ post, eager = false }: { post: OutfitPost; eager?
   const copiesLabel = t("card.copies", { count: copies });
   return (
     <article className="relative">
-      <HoverLink href={`/community-gallery/${post.id}`} className="poster group" aria-label={t("card.open", { title: post.title })}>
+      {/* Named by what it shows, title first, so the spoken name holds the words on the card (WCAG 2.5.3). */}
+      <HoverLink href={`/community-gallery/${post.id}`} className="poster group">
         {capture ? (
           // Cropped from the top, where the head is. The Gallery's first row is its largest picture, so it loads at once.
           <ScreenshotThumb src={capture} eager={eager} sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw" className="poster__art object-top" />
