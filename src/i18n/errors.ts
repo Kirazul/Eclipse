@@ -44,6 +44,10 @@ const RU: Record<string, string> = {
   // Screenshots and pictures
   "That picture could not be removed. Try again.": "Не удалось удалить изображение. Попробуйте ещё раз.",
   "That picture could not be removed.": "Не удалось удалить изображение.",
+  "That picture could not be stored. Try again.": "Не удалось сохранить снимок. Попробуйте ещё раз.",
+  "That picture could not be kept with the loadout.": "Не удалось сохранить снимок вместе с комплектом.",
+  "That code's picture could not be read.": "Не удалось прочитать снимок из этого кода.",
+  "You have 60 pictures stored. Delete a look to free some up.": "У вас сохранено 60 снимков. Удалите образ, чтобы освободить место.",
   "Upload screenshots from this computer.": "Загружайте скриншоты с этого компьютера.",
 
   // Votes, bookmarks and reports

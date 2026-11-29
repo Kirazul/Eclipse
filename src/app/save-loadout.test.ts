@@ -45,6 +45,17 @@ const LOOK: OutfitPost = {
   gallery: ["https://files.example/cover.avif"],
 };
 const MADE = "44444444-4444-4444-8444-444444444444";
+/** Where the data layer says it stored the picture a code carried. */
+const STORED = `${ME.id}/00000000-0000-4000-8000-0000000000cc.avif`;
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 9, 8, 7, 6, 5, 4, 3, 2]);
+
+/** The save as the Import panel sends it for a code that carried a picture. */
+function pictured(fields: Record<string, string>, picture: Uint8Array | null = JPEG, type = "image/jpeg") {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  if (picture) form.set("picture", new Blob([picture as BlobPart], { type }));
+  return saveLoadoutPictured(form);
+}
 
 const data = vi.hoisted(() => ({
   account: null as unknown,
@@ -54,6 +65,11 @@ const data = vi.hoisted(() => ({
   setOutfitPrivate: vi.fn(),
   sendToGame: vi.fn(),
   removeSetPicture: vi.fn(),
+  uploadScreenshot: vi.fn(),
+  removeScreenshot: vi.fn(),
+  setGameSetPicture: vi.fn(),
+  /** What listGameSets answers once a look has been sent to the game. */
+  afterSend: null as unknown[] | null,
   shown: {} as Record<string, string>,
   publicPictures: vi.fn(),
 }));
@@ -62,12 +78,15 @@ vi.mock("@/lib/data", () => ({
   repository: {
     live: true,
     getAccount: async () => data.account,
-    listGameSets: async () => data.sets,
+    listGameSets: async () => (data.afterSend && data.sendToGame.mock.calls.length ? data.afterSend : data.sets),
     listOutfits: async () => ({ posts: data.looks, total: data.looks.length }),
     createOutfit: data.createOutfit,
     setOutfitPrivate: data.setOutfitPrivate,
     sendToGame: data.sendToGame,
     removeSetPicture: data.removeSetPicture,
+    uploadScreenshot: data.uploadScreenshot,
+    removeScreenshot: data.removeScreenshot,
+    setGameSetPicture: data.setGameSetPicture,
     publicPictures: async (codes: string[]) => {
       data.publicPictures(codes);
       return Object.fromEntries(codes.filter((code) => data.shown[code]).map((code) => [code, data.shown[code]]));
@@ -76,10 +95,13 @@ vi.mock("@/lib/data", () => ({
 }));
 
 // Importing the actions loads the whole item catalogue, which takes seconds on a busy machine.
-const { loadoutFor, saveLoadout } = await import("./actions");
+const { loadoutFor, saveLoadout, saveLoadoutPictured } = await import("./actions");
 
 beforeEach(() => {
-  Object.assign(data, { account: ME, sets: [SET], looks: [], shown: {} });
+  Object.assign(data, { account: ME, sets: [SET], looks: [], shown: {}, afterSend: null });
+  data.uploadScreenshot.mockReset().mockResolvedValue({ ok: true, value: STORED });
+  data.removeScreenshot.mockReset().mockResolvedValue({ ok: true, value: STORED });
+  data.setGameSetPicture.mockReset().mockResolvedValue({ ok: true, value: STORED });
   data.publicPictures.mockClear();
   data.createOutfit.mockReset().mockImplementation(async (look: { title: string }) => ({ ok: true, value: { ...LOOK, id: MADE, title: look.title } }));
   data.setOutfitPrivate.mockReset().mockImplementation(async (_id: string, isPrivate: boolean) => ({ ok: true, value: isPrivate }));
@@ -247,5 +269,131 @@ describe("looking a pasted code up", { timeout: 30_000 }, () => {
     expect(await loadoutFor("ECA1:" + "A".repeat(40000))).toBeNull();
     data.account = null;
     expect(await loadoutFor(CODE)).toBeNull();
+  });
+});
+
+describe("keeping a code that carried its picture", { timeout: 30_000 }, () => {
+  const NEW_SET: GameSet = { ...SET, id: "55555555-5555-4555-8555-555555555555", name: "Dawn patrol", code: OTHER, gallery: [], className: null };
+
+  it("publishes a new look with that picture, stored by the site and never as it was sent", async () => {
+    expect(await pictured({ code: OTHER, name: "Dawn patrol", isPublic: "true" })).toEqual({
+      ok: true,
+      value: { added: true, isPublic: true, lookId: MADE },
+    });
+    expect(data.sendToGame.mock.calls).toEqual([["Dawn patrol", OTHER]]);
+    expect(data.uploadScreenshot).toHaveBeenCalledTimes(1);
+    expect(new Uint8Array(data.uploadScreenshot.mock.calls[0][0])).toEqual(JPEG);
+    expect(data.createOutfit.mock.calls[0][0]).toMatchObject({ title: "Dawn patrol", code: OTHER, gallery: [STORED] });
+    expect(data.setGameSetPicture).not.toHaveBeenCalled();
+  });
+
+  it("puts it on the loadout when it is kept private, so the inventory shows it", async () => {
+    data.afterSend = [SET, NEW_SET];
+    expect(await pictured({ code: OTHER, name: "Dawn patrol", isPublic: "false" })).toEqual({
+      ok: true,
+      value: { added: true, isPublic: false, lookId: null },
+    });
+    expect(data.setGameSetPicture.mock.calls).toEqual([[NEW_SET.id, STORED]]);
+    expect(data.createOutfit).not.toHaveBeenCalled();
+    expect(data.removeScreenshot).not.toHaveBeenCalled();
+  });
+
+  it("gives a saved loadout that has no picture the one its code carried", async () => {
+    data.sets = [{ ...SET, gallery: [] }];
+    expect((await pictured({ setId: SET.id, code: CODE, name: "Raid night", isPublic: "false" })).ok).toBe(true);
+    expect(data.setGameSetPicture.mock.calls).toEqual([[SET.id, STORED]]);
+    expect(data.sendToGame).not.toHaveBeenCalled();
+    data.setGameSetPicture.mockClear();
+    data.uploadScreenshot.mockClear();
+    expect(await pictured({ setId: SET.id, code: CODE, name: "Raid night", isPublic: "true" })).toEqual({
+      ok: true,
+      value: { added: false, isPublic: true, lookId: MADE },
+    });
+    expect(data.createOutfit.mock.calls[0][0]).toMatchObject({ title: "Raid night", className: "Paladin", gallery: [STORED] });
+  });
+
+  it("still adds the loadout on a database that cannot keep a private picture yet, and leaves no file behind", async () => {
+    data.afterSend = [SET, NEW_SET];
+    data.setGameSetPicture.mockResolvedValue({ ok: false, error: "That picture could not be kept with the loadout." });
+    expect(await pictured({ code: OTHER, name: "Dawn patrol", isPublic: "false" })).toEqual({
+      ok: true,
+      value: { added: true, isPublic: false, lookId: null },
+    });
+    expect(data.removeScreenshot.mock.calls).toEqual([[STORED]]);
+  });
+
+  it("still adds it private when the picture cannot be stored at all", async () => {
+    data.afterSend = [SET, NEW_SET];
+    data.uploadScreenshot.mockResolvedValue({ ok: false, error: "That picture could not be stored. Try again." });
+    expect((await pictured({ code: OTHER, name: "Dawn patrol", isPublic: "false" })).ok).toBe(true);
+    expect(data.setGameSetPicture).not.toHaveBeenCalled();
+  });
+
+  it("keeps the picture the loadout's own game took: the code's is not stored over it", async () => {
+    expect(await pictured({ setId: SET.id, code: CODE, name: "Raid night", isPublic: "true" })).toEqual({
+      ok: true,
+      value: { added: false, isPublic: true, lookId: MADE },
+    });
+    expect(data.uploadScreenshot).not.toHaveBeenCalled();
+    expect(data.createOutfit.mock.calls[0][0]).toMatchObject({ gallery: [NEW] });
+    data.createOutfit.mockClear();
+    expect((await pictured({ setId: SET.id, code: CODE, name: "Raid night", isPublic: "false" })).ok).toBe(true);
+    expect(data.uploadScreenshot).not.toHaveBeenCalled();
+    expect(data.setGameSetPicture).not.toHaveBeenCalled();
+  });
+
+  it("shows the account's own look again without storing anything", async () => {
+    data.sets = [{ ...SET, gallery: [] }];
+    data.looks = [{ ...LOOK, isPrivate: true }];
+    expect((await pictured({ setId: SET.id, code: CODE, name: "Raid night", isPublic: "true" })).ok).toBe(true);
+    expect(data.setOutfitPrivate.mock.calls).toEqual([[LOOK.id, false]]);
+    expect(data.uploadScreenshot).not.toHaveBeenCalled();
+  });
+
+  it("removes the stored picture when the look is refused", async () => {
+    data.createOutfit.mockResolvedValue({ ok: false, error: "This look is already in the Community Gallery.", existing: "theirs" });
+    expect(await pictured({ code: OTHER, name: "Dawn patrol", isPublic: "true" })).toEqual({
+      ok: false,
+      error: "This look is already in the Community Gallery.",
+      existing: "theirs",
+    });
+    expect(data.removeScreenshot.mock.calls).toEqual([[STORED]]);
+  });
+
+  it("says so when a public look's picture cannot be stored, and publishes nothing", async () => {
+    data.uploadScreenshot.mockResolvedValue({ ok: false, error: "That picture could not be stored. Try again." });
+    expect(await pictured({ code: OTHER, name: "Dawn patrol", isPublic: "true" })).toEqual({
+      ok: false,
+      error: "That picture could not be stored. Try again.",
+    });
+    expect(data.createOutfit).not.toHaveBeenCalled();
+  });
+
+  it("leaves out bytes that are not a picture a code may carry, and keeps the loadout without them", async () => {
+    const svg = new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg' onload='alert(1)'/>");
+    const large = new Uint8Array(256 * 1024 + 1);
+    large.set([0xff, 0xd8, 0xff]);
+    for (const [bytes, type] of [[svg, "image/svg+xml"], [svg, "image/jpeg"], [large, "image/jpeg"]] as const) {
+      data.sendToGame.mockClear();
+      // Public needs a picture, and this was not one.
+      expect(await pictured({ code: OTHER, name: "Dawn patrol", isPublic: "true" }, bytes, type)).toEqual({ ok: false, error: SET_NOT_READY });
+      expect(data.sendToGame).not.toHaveBeenCalled();
+      expect((await pictured({ code: OTHER, name: "Dawn patrol", isPublic: "false" }, bytes, type)).ok).toBe(true);
+    }
+    expect(data.uploadScreenshot).not.toHaveBeenCalled();
+  });
+
+  it("is the plain save when the form holds no picture", async () => {
+    expect(await pictured({ code: OTHER, name: "Dawn patrol", isPublic: "false" }, null)).toEqual({
+      ok: true,
+      value: { added: true, isPublic: false, lookId: null },
+    });
+    expect(data.uploadScreenshot).not.toHaveBeenCalled();
+  });
+
+  it("is a visitor's to use no more than the plain save", async () => {
+    data.account = null;
+    expect(await pictured({ code: OTHER, name: "Dawn patrol", isPublic: "true" })).toEqual({ ok: false, error: "Sign in to save loadouts." });
+    expect(data.uploadScreenshot).not.toHaveBeenCalled();
   });
 });

@@ -17,6 +17,7 @@ vi.mock("@/app/actions", () => ({
   loadoutFor: vi.fn(async () => null),
   removeGameSet: vi.fn(),
   saveLoadout: vi.fn(),
+  saveLoadoutPictured: vi.fn(),
   unlinkGame: vi.fn(),
   voteOutfit: vi.fn(),
   votedLooks: vi.fn(),
@@ -206,16 +207,17 @@ describe("Loadouts", () => {
     expect(offered(page, "Public")).toBe(true);
   });
 
-  it("cannot be public before its own picture arrives, and says in one line that it comes by itself", async () => {
+  it("cannot be public before it has a picture of its own, and says in one line how it gets one", async () => {
     data.sets = [SET];
     const page = await html(SetsPage({}));
     expect(pressed(page, "Private")).toBe(true);
     expect(card(page)).toMatch(/<button[^>]*aria-pressed="false"[^>]*disabled=""[^>]*>Public<\/button>/);
-    expect(card(page).match(/Its own picture arrives from your game by itself/g)).toHaveLength(1);
+    expect(card(page).match(/No picture yet, so it cannot be public\. Share it from the game/g)).toHaveLength(1);
+    expect(card(page)).not.toContain("by itself");
     // Nothing stands in for the picture it does not have.
     expect(card(page)).not.toContain("-thumb.avif");
     data.sets = [{ ...SET, gallery: [PICTURE] }];
-    expect(card(await html(SetsPage({})))).not.toContain("Its own picture arrives");
+    expect(card(await html(SetsPage({})))).not.toContain("No picture yet");
   });
 
   it("shows a loadout with no picture of its own the Gallery's picture of the same look", async () => {
@@ -225,7 +227,7 @@ describe("Loadouts", () => {
     expect(card(page)).toContain(NEWER.replace(".avif", "-thumb.avif"));
     // Shown, not owned: it still needs its own picture to go public.
     expect(card(page)).toMatch(/<button[^>]*aria-pressed="false"[^>]*disabled=""[^>]*>Public<\/button>/);
-    expect(card(page).match(/Its own picture arrives from your game by itself/g)).toHaveLength(1);
+    expect(card(page).match(/No picture yet, so it cannot be public/g)).toHaveLength(1);
   });
 
   it("asks the Gallery once for every loadout with no picture, and not at all when each has one", async () => {
@@ -301,6 +303,14 @@ describe("Loadouts", () => {
     expect(form).not.toContain("Description");
   });
 
+  it("keeps a linked code's picture out of the box: the look alone is what is read and sent on", async () => {
+    const picture = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8]).toString("base64");
+    const page = await html(SetsPage({ searchParams: Promise.resolve({ code: `${CODE}~P1:${picture}` }) }));
+    expect(page).toContain(`>${CODE}</textarea>`);
+    expect(page).not.toContain(picture);
+    expect(page).not.toContain("~P1:");
+  });
+
   it("asks a visitor to sign in before keeping a code", async () => {
     data.account = null;
     const page = await html(SetsPage({ searchParams: Promise.resolve({ code: CODE }) }));
@@ -366,13 +376,13 @@ describe("one set", () => {
     data.shown = { [CODE]: NEWER };
     const borrowed = await html(open(SET.id));
     expect(borrowed).toContain(NEWER.replace(".avif", "-thumb.avif"));
-    expect(borrowed.match(/Its own picture arrives from your game by itself/g)).toHaveLength(1);
+    expect(borrowed.match(/This code carries no picture, so it cannot be public yet/g)).toHaveLength(1);
     expect(borrowed).toMatch(/<button[^>]*aria-pressed="false"[^>]*disabled=""[^>]*>Public<\/button>/);
     data.shown = {};
     const bare = await html(open(SET.id));
     expect(bare).not.toContain('alt="A picture of');
     expect(bare).not.toContain("-thumb.avif");
-    expect(bare.match(/Its own picture arrives from your game by itself/g)).toHaveLength(1);
+    expect(bare.match(/This code carries no picture, so it cannot be public yet\. Share the loadout from the game/g)).toHaveLength(1);
   });
 
   it("says which it is, private or public, from the account's own look", async () => {

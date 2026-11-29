@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { copiedLook } from "@/app/actions";
 import { Button } from "@/components/ui/button";
-import { copyText } from "@/lib/clipboard";
+import { copyText, copyTextWhenReady } from "@/lib/clipboard";
+import { codeWithPicture } from "@/lib/code-with-picture";
 import { cn } from "@/lib/utils";
 
 const CONFIRM_MS = 1800;
@@ -19,6 +20,8 @@ export function CopyButton({
   toastHint,
   variant = "default",
   className,
+  picture,
+  pictureBytes,
 }: {
   code: string;
   /** The look this code belongs to, so the copy counts toward its card. */
@@ -28,6 +31,10 @@ export function CopyButton({
   toastHint?: string;
   variant?: "default" | "outline";
   className?: string;
+  /** A link to the look's stored picture. The copied code carries it (ECA1:...~P1:...), made on the press. */
+  picture?: string;
+  /** The picture's bytes, where the page already holds them: a code pasted with its picture. */
+  pictureBytes?: Uint8Array | null;
 }) {
   const t = useTranslations("copy");
   const text = label ?? t("label");
@@ -39,7 +46,12 @@ export function CopyButton({
     // Cards are links; a copy must not open the drawer as well.
     event.preventDefault();
     event.stopPropagation();
-    if (!(await copyText(code))) {
+    // A look with a picture is copied with it, so the code shows it wherever it is pasted.
+    // Never at the copy's cost: no picture in time, or none that can be made, copies the look alone.
+    const copied = picture || pictureBytes
+      ? await copyTextWhenReady(codeWithPicture(code, { bytes: pictureBytes, url: picture }))
+      : await copyText(code);
+    if (!copied) {
       toast.error(t("refused"));
       return;
     }

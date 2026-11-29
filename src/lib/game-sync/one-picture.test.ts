@@ -16,6 +16,7 @@ const BEFORE = [
   "20261125110000_small_thumbnails.sql",
 ].map(migration);
 const ONE = migration("20261129120000_one_game_picture_per_set.sql");
+const FROM_CODE = migration("20261201120000_set_picture_from_code.sql");
 
 const SUPABASE = `
   create role anon; create role authenticated; create role service_role;
@@ -336,5 +337,86 @@ describe("sets that held several pictures before", () => {
     expect((await begin("Charnel")).status).toBe("set-full");
     await db.exec(ONE);
     expect((await begin("Charnel")).status).toBe("ok");
+  });
+});
+
+describe("a picture a signed-in account puts on its own set", () => {
+  beforeEach(async () => {
+    await database(true);
+    await db.exec(FROM_CODE);
+  });
+
+  const stored = (path: string) => db.query("insert into storage.objects (bucket_id, name) values ('showcase', $1)", [path]);
+  const put = (set: string, path: string, user: string | null = ME, role: Role = "authenticated") =>
+    call<boolean>(role, user, "public.game_set_picture((select id from public.game_sets where name = $1), $2)", [set, path]);
+
+  it("becomes the set's one picture, as one its game sent would be", async () => {
+    await stored(picture(1));
+    expect(await put("Charnel", picture(1))).toBe(true);
+    expect(await gallery()).toEqual([picture(1)]);
+    // The game is no longer asked to photograph it.
+    expect(await call("anon", null, "public.game_sets_unpictured($1)", [TOKEN])).toEqual({ status: "ok", names: [] });
+  });
+
+  it("takes the place of the picture the set had, which is handed to its owner's clearing", async () => {
+    const first = await shoot();
+    await stored(picture(2));
+    expect(await put("Charnel", picture(2))).toBe(true);
+    expect(await gallery()).toEqual([picture(2)]);
+    expect(await orphans()).toEqual([first.path]);
+  });
+
+  it("goes onto the look when the set is published", async () => {
+    await stored(picture(1));
+    await put("Charnel", picture(1));
+    await db.query("insert into public.outfits (author_id, code, gallery) values ($1, 'ECA1:AA', $2)", [ME, [picture(1)]]);
+    expect(await gallery()).toEqual([]);
+  });
+
+  it("is refused for a file that is not stored, not the caller's, or not a picture's name", async () => {
+    expect(await put("Charnel", picture(1))).toBe(false);
+    await stored(picture(3, STRANGER));
+    expect(await put("Charnel", picture(3, STRANGER))).toBe(false);
+    await stored(`${ME}/notes.txt`);
+    expect(await put("Charnel", `${ME}/notes.txt`)).toBe(false);
+    await stored(picture(4).replace(".avif", "-thumb.avif"));
+    expect(await put("Charnel", picture(4).replace(".avif", "-thumb.avif"))).toBe(false);
+    expect(await gallery()).toEqual([]);
+  });
+
+  it("is refused for a picture a look or another set already shows", async () => {
+    await sync(TOKEN, [{ name: "Dawn", code: "ECA1:BB" }]);
+    await stored(picture(1));
+    await stored(picture(2));
+    await db.query("insert into public.outfits (author_id, code, gallery) values ($1, 'ECA1:ZZ', $2)", [ME, [picture(1)]]);
+    expect(await put("Charnel", picture(1))).toBe(false);
+    expect(await put("Dawn", picture(2))).toBe(true);
+    expect(await put("Charnel", picture(2))).toBe(false);
+    expect(await gallery()).toEqual([]);
+  });
+
+  it("never reaches another player's set, a removed set, or a set that is not there", async () => {
+    await sync(STRANGER_TOKEN, [{ name: "Theirs", code: "ECA1:BB" }]);
+    await stored(picture(1));
+    expect(await put("Theirs", picture(1))).toBe(false);
+    expect(await gallery("Theirs", STRANGER)).toEqual([]);
+    await sync(TOKEN, [{ name: "Charnel", code: null }]);
+    expect(await put("Charnel", picture(1))).toBe(false);
+    expect(await call<boolean>("authenticated", ME, "public.game_set_picture(gen_random_uuid(), $1)", [picture(1)])).toBe(false);
+  });
+
+  it("keeps to the sixty pictures an account's sets may hold, not counting the one it replaces", async () => {
+    await sync(TOKEN, Array.from({ length: 60 }, (_, i) => ({ name: `Set ${i}`, code: "ECA1:AA" })));
+    await db.exec(`update public.game_sets set gallery = array['${ME}/' || gen_random_uuid() || '.avif'] where name like 'Set %'`);
+    await stored(picture(1));
+    expect(await put("Charnel", picture(1))).toBe(false);
+    expect(await put("Set 0", picture(1))).toBe(true);
+  });
+
+  it("is a signed-in account's alone", async () => {
+    await stored(picture(1));
+    await expect(put("Charnel", picture(1), null, "anon")).rejects.toThrow();
+    await expect(put("Charnel", picture(1), null, "authenticated")).rejects.toThrow();
+    expect(await gallery()).toEqual([]);
   });
 });

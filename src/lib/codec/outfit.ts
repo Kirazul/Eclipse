@@ -2,6 +2,15 @@
 // (wardrobe/Morph.cpp) and share::Decode (wardrobe/Share.cpp): the payload is
 // exactly the plain text those write, so this file is the format's other half.
 // Change them together.
+//
+// A code may carry more after the look, in sections separated by '~':
+//
+//   ECA1:<base64 look>~P1:<base64 picture>
+//
+// This file reads the look, the text before the first '~', and nothing after it. Each
+// later section is TAG:payload; P1 is the look's picture (picture.ts reads and writes it),
+// and a section with any other tag, or none, is ignored. "The code" everywhere else on
+// the site, the server and the database included, is the look part alone.
 import { base64Decode, base64Encode } from "./base64";
 
 export const OUTFIT_TAG = "ECA1:";
@@ -19,8 +28,8 @@ const ANY_RIDE = 1; // mo::kAnyRide: a mount look chosen with no mount
 const MAX_COSMETICS = 16; // Outfit::kMaxCosmetics
 const COSMETIC_MODES = 2; // sclr::kMode_COUNT
 
-// An old code carries a photograph after the first '~', so the text may be
-// large while the outfit never is.
+// A code carries a picture after the first '~', and an old one a photograph, so the
+// text may be large while the outfit never is.
 const MAX_TEXT = 8 * 1024 * 1024;
 const MAX_PAYLOAD = 256 * 1024;
 

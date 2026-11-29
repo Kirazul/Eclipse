@@ -140,7 +140,7 @@ export function OutfitCard({ post, manage = false }: { post: OutfitPost; manage?
       </div>
       <div className="flex items-center gap-2 px-4 pb-4">
         {post.upvotes !== null && <UpvoteButton id={post.id} count={post.upvotes} hideZero />}
-        <CopyButton code={post.code} look={post.id} className="ml-auto" />
+        <CopyButton code={post.code} look={post.id} picture={capture} className="ml-auto" />
         {manage && (
           <LookMenu
             id={post.id}
@@ -231,7 +231,7 @@ export function OutfitPoster({ post, eager = false }: { post: OutfitPost; eager?
       </HoverLink>
       {/* Stacked: side by side they overlap on a phone's two-column grid. */}
       <div className="absolute top-2.5 right-2.5 z-10 flex flex-col items-end gap-1.5">
-        <CopyButton code={post.code} look={post.id} />
+        <CopyButton code={post.code} look={post.id} picture={capture} />
         {post.upvotes !== null && <UpvoteButton id={post.id} count={post.upvotes} hideZero className="bg-surface/85 text-ink backdrop-blur-sm" />}
       </div>
     </article>
