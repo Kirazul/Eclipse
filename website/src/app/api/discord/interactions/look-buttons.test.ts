@@ -5,12 +5,13 @@ vi.mock("server-only", () => ({}));
 const PLAYER = "708022303841058907";
 const STRANGER = "111111111111111111";
 const LOOK = "11111111-1111-4111-8111-111111111111";
+const BIG = "22222222-2222-4222-8222-222222222222";
 const POST = { id: LOOK, title: "Dark Ranger", code: "ECA1:abc" };
 
 const acted: string[] = [];
 let full = false;
 let linked = true;
-vi.mock("@/lib/data", () => ({ repository: { getOutfit: async (id: string) => (id === LOOK ? POST : null) } }));
+vi.mock("@/lib/data", () => ({ repository: { getOutfit: async (id: string) => (id === LOOK ? POST : id === BIG ? { ...POST, id: BIG, code: "x".repeat(40000) } : null) } }));
 vi.mock("@/lib/data/admin", () => ({
   adminConfigured: () => true,
   discordVote: async (player: string, look: string, up: boolean) =>
@@ -25,9 +26,9 @@ vi.mock("@/lib/data/admin", () => ({
 const { lookButton, lookButtons } = await import("./look-buttons");
 const { translator } = await import("./t");
 
-const click = (customId: string, player: string | null = PLAYER) => lookButton({
+const click = (customId: string, player: string | null = PLAYER, dm = false) => lookButton({
   type: 3, application_id: "1", token: "t",
-  ...(player ? { member: { user: { id: player } } } : {}),
+  ...(player ? (dm ? { user: { id: player } } : { member: { user: { id: player } } }) : {}),
   data: { name: "", custom_id: customId },
 });
 const content = async (p: ReturnType<typeof click>) => (await p).data.content;
@@ -39,6 +40,16 @@ beforeEach(() => {
 });
 
 describe("look buttons", () => {
+  it("work in a DM, where Discord signs the user instead of a member", async () => {
+    expect(await content(click(`look:up:${LOOK}`, PLAYER, true))).toContain("3 upvotes");
+    expect(acted).toEqual([`vote true ${LOOK} by ${PLAYER}`]);
+  });
+
+  it("refuse to send a code too large for a set, before touching the database", async () => {
+    expect(await content(click(`look:send:${BIG}`))).toContain("too large");
+    expect(acted).toEqual([]);
+  });
+
   it("sit beside the link with the look's id", () => {
     expect(lookButtons(LOOK, translator()).map((b) => b.custom_id)).toEqual([`look:up:${LOOK}`, `look:send:${LOOK}`]);
   });
@@ -68,7 +79,7 @@ describe("look buttons", () => {
   });
 
   it("refuse a look that is not public, an unknown button, and a click outside a server", async () => {
-    expect(await content(click("look:up:22222222-2222-4222-8222-222222222222"))).toContain("No look");
+    expect(await content(click("look:up:33333333-3333-4333-8333-333333333333"))).toContain("No look");
     expect(await content(click("look:boom:x"))).toContain("not part of Eclipse");
     expect(await content(click(`look:up:${LOOK}`, null))).toContain("only in the Eclipse server");
     expect(acted).toEqual([]);

@@ -139,7 +139,8 @@
       "sentNoGame": "Saved to your sets on the site as {name}. Link your game on the Loadouts page to get it in game.",
       "full": "Your sets are full. Remove one on the Loadouts page to make room.",
       "needAccount": "Sign in once at {site} with this Discord account, then this button works for you.",
-      "serverOnly": "This button works only in the Eclipse server."
+      "serverOnly": "This button works only in the Eclipse server.",
+      "tooLarge": "This look is too large to send. Copy its code from the Community Gallery instead."
     },
     "search": {
       "empty": "Type a few words from a look's title or its creator's name.",

@@ -79,7 +79,8 @@ async function click(interaction: Interaction): Promise<Response> {
   const inTime = await Promise.race([work, sleep(timing.inlineMs).then(() => null)]);
   if (inTime) return Response.json(inTime);
 
-  const asks = opensMessage(id);
+  // A look button's answer is a new private message too, so it waits the same way.
+  const asks = opensMessage(id) || isLookButton(id);
   after(async () => {
     const { type, data } = await work;
     // A change goes to the message clicked; anything else must not overwrite it.

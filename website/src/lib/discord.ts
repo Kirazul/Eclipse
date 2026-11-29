@@ -31,13 +31,29 @@ export interface Embed {
   fields?: { name: string; value: string; inline?: boolean }[];
 }
 
-/** Posts to a channel webhook. False, and a log line, when Discord refuses it. */
+/** The longest a post waits when Discord says it is sending too fast; past this it is dropped. */
+const MAX_WAIT_MS = 5000;
+
+/**
+ * Posts to a channel webhook. When Discord answers 429 (too fast) it says how long to
+ * wait, and the post is tried once more after that. False, and a log line, when Discord
+ * refuses it.
+ */
 export async function postWebhook(hook: string, embeds: Embed[]): Promise<boolean> {
-  const res = await fetch(hook, {
+  const send = () => fetch(hook, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ allowed_mentions: NO_MENTIONS, embeds }),
   });
-  if (!res.ok) console.error("Discord refused a webhook post:", res.status, await res.text());
+  let res = await send();
+  if (res.status === 429) {
+    const body = (await res.json().catch(() => ({}))) as { retry_after?: number };
+    const waitMs = Math.ceil((body.retry_after ?? 1) * 1000);
+    if (waitMs <= MAX_WAIT_MS) {
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+      res = await send();
+    }
+  }
+  if (!res.ok) console.error("Discord refused a webhook post:", res.status, await res.text().catch(() => ""));
   return res.ok;
 }

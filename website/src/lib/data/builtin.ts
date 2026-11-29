@@ -162,6 +162,10 @@ export const builtinRepository: Repository = {
     return allLooks().map(({ id, title, author }) => ({ id, title, author }));
   },
   // The game's own sets have no creators.
+  async randomLookId() {
+    const looks = allLooks();
+    return looks.length ? looks[Math.floor(Math.random() * looks.length)].id : null;
+  },
   async sitemapEntries() {
     return { looks: allLooks().map((o) => o.id), creators: [] };
   },

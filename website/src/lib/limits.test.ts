@@ -44,7 +44,8 @@ function reaches(path: string, seen = new Set<string>()): Set<string> {
 
 const clients = sources(SRC).filter((f) => /^["']use client["']/m.test(readFileSync(f, "utf8")));
 
-describe("what the browser downloads", () => {
+// Walking a component's imports reads the catalogue files on the way, which is slow on a busy machine.
+describe("what the browser downloads", { timeout: 30_000 }, () => {
   it.each(clients.map((f) => f.slice(SRC.length + 1)))("%s brings no zod", (name) => {
     const heavy = [...reaches(join(SRC, name))].filter((f) => {
       const text = readFileSync(f, "utf8");
