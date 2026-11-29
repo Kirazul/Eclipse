@@ -50,6 +50,8 @@ export interface Creator {
   avatar: string | null;
   looks: number;
   upvotes: number;
+  /** Weeks one of their public looks was Look of the Week, as the weekly run recorded them. */
+  weekWins: number;
   /** The classes their public looks are for, most dressed first. */
   classes: { className: ClassName; looks: number }[];
 }

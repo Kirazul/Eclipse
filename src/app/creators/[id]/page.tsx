@@ -13,13 +13,15 @@ import { CopyButton } from "@/components/copy-button";
 import { Pager, PublishButton } from "@/components/hub";
 import { OutfitCard } from "@/components/outfit-card";
 import { sizedAvatar } from "@/lib/avatar";
+import { badgesOf } from "@/lib/badges";
 import { repository } from "@/lib/data";
 import type { Creator, OutfitPost } from "@/lib/data/types";
 import { ARMOR_LABEL, RACE_LABEL, type ClassName } from "@/lib/domain";
+import { linkedRolesConfigured } from "@/lib/linked-roles";
 import { thumbOf } from "@/lib/screenshots";
 import { wardrobeCache, wardrobeParsers } from "@/lib/search-params";
 import { OPEN_GRAPH, siteUrl } from "@/lib/site";
-import { cardBackdropFor, classArt } from "@/lib/wow-assets";
+import { cardBackdropFor, classArt, concept, qualityColour } from "@/lib/wow-assets";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<SearchParams> };
 
@@ -107,6 +109,8 @@ export default async function CreatorPage({ params, searchParams }: Props) {
         {creator.classes.length > 0 && <span>{t.rich("classes", { count: creator.classes.length, b })}</span>}
       </p>
 
+      <Badges creator={creator} discord={own && linkedRolesConfigured()} />
+
       {creator.classes.length > 0 && (
         <nav aria-label={t("byClass", { name: creator.name })} className="mt-4 flex flex-wrap gap-2">
           {creator.classes.map(({ className, looks }) => {
@@ -172,6 +176,40 @@ export default async function CreatorPage({ params, searchParams }: Props) {
         <Pager base={base} filters={{ ...filters, sort }} total={total} />
       </section>
     </main>
+  );
+}
+
+/**
+ * What they have earned (src/lib/badges.ts), each drawn in the WoW item quality of its
+ * step. On their own profile, a way to carry the same standing into the Discord server.
+ */
+function Badges({ creator, discord }: { creator: Creator; discord: boolean }) {
+  const t = useTranslations("creator.badges");
+  const badges = badgesOf(creator);
+  if (!badges.length) return null;
+  return (
+    <section aria-labelledby="badges" className="mt-5 flex flex-wrap items-center gap-2">
+      <h2 id="badges" className="sr-only">{t("title")}</h2>
+      <ul className="contents">
+        {badges.map(({ kind, count, quality }) => {
+          const colour = qualityColour(quality);
+          return (
+            <li key={kind} className="flex items-center gap-2.5 rounded-[var(--r-md)] border border-line bg-surface-raised py-1.5 pl-1.5 pr-3.5">
+              <Image src={concept(kind)} alt="" width={36} height={36} unoptimized className="size-9 rounded-md border" style={{ borderColor: colour }} />
+              <span className="flex flex-col leading-tight">
+                <span className="text-sm font-semibold" style={{ color: colour }}>{t(kind)}</span>
+                <span className="nums text-xs text-ink-faint">{t(`${kind}Hint`, { count })}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {discord && (
+        <Link href="/linked-roles" className="px-1 text-sm text-ink-dim underline underline-offset-2 hover:text-ink">
+          {t("discord")}
+        </Link>
+      )}
+    </section>
   );
 }
 

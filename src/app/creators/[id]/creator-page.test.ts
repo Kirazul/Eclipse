@@ -12,6 +12,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("@/app/actions", () => ({ voteOutfit: vi.fn(), votedLooks: vi.fn() }));
+const linked = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/linked-roles", () => ({ linkedRolesConfigured: () => linked.on }));
 
 // A visitor's view and the owner's differ only by who is signed in, which no test
 // session can be while email login is off: the data layer is stubbed instead.
@@ -48,6 +50,7 @@ const EDVIN: Creator = {
   avatar: "https://cdn.discordapp.com/avatars/1/abc.png",
   looks: 3,
   upvotes: 12,
+  weekWins: 0,
   classes: [{ className: "Paladin", looks: 2 }, { className: "Mage", looks: 1 }],
 };
 const look = (n: number, className: OutfitPost["className"], extra: Partial<OutfitPost> = {}): OutfitPost => ({
@@ -77,6 +80,7 @@ beforeEach(() => {
   data.creator = EDVIN;
   data.account = null;
   data.week = null;
+  linked.on = true;
   data.calls = [];
   data.looks = [look(1, "Paladin"), look(2, "Paladin"), look(3, "Mage")];
 });
@@ -138,6 +142,39 @@ describe("a creator's profile", () => {
     expect(await render()).toContain("is this week&#x27;s Look of the Week.");
     data.week = { post: look(1, "Paladin", { authorId: "someone-else" }), votes: 6 };
     expect(await render()).not.toContain("Look of the Week");
+  });
+
+  it("shows the badges they earned, each at its highest step", async () => {
+    const page = await render();
+    expect(page).toContain("Crowd Favourite");
+    expect(page).toContain("10+ upvotes");
+    expect(page).toContain("Gallery Creator");
+    expect(page).toContain("Published a look");
+    expect(page).toContain("/wow/ui/achievement_transmog_collections.jpg");
+    expect(page).not.toContain("Won");
+  });
+
+  it("counts the weeks they won Look of the Week, as recorded", async () => {
+    data.creator = { ...EDVIN, weekWins: 2 };
+    const page = await render();
+    expect(page).toContain("Won 2 times");
+    expect(page).toContain("/wow/ui/inv_misc_trophy_argent.jpg");
+  });
+
+  it("shows no badge for someone with nothing public yet", async () => {
+    data.creator = { ...EDVIN, looks: 0, upvotes: 0, classes: [] };
+    data.looks = [];
+    const page = await render();
+    expect(page).not.toContain("Gallery Creator");
+    expect(page).not.toContain("Crowd Favourite");
+  });
+
+  it("offers the owner alone their badges as Discord roles, once those are switched on", async () => {
+    expect(await render()).not.toContain("Get them as Discord roles");
+    data.account = { id: ID, name: "Edvin", avatar: null, provider: "discord", moderator: false };
+    expect(await render()).toContain(`href="/linked-roles"`);
+    linked.on = false;
+    expect(await render()).not.toContain("Get them as Discord roles");
   });
 
   it("is a 404 for someone with no public name", async () => {

@@ -813,7 +813,17 @@
     "privateHere": "Свои личные образы здесь видите только вы.",
     "noneOfClass": "{name} ещё не опубликовал(а) образ для класса «{class}».",
     "none": "{name} ещё не опубликовал(а) ни одного образа.",
-    "upvoteCount": "{count, plural, one {# голос} few {# голоса} many {# голосов} other {# голоса}}"
+    "upvoteCount": "{count, plural, one {# голос} few {# голоса} many {# голосов} other {# голоса}}",
+    "badges": {
+      "title": "Значки",
+      "week": "Образ недели",
+      "weekHint": "{count, plural, one {# победа} few {# победы} many {# побед} other {# победы}}",
+      "popular": "Любимец публики",
+      "popularHint": "{count}+ голосов",
+      "creator": "Автор галереи",
+      "creatorHint": "{count, plural, =1 {Опубликовал(а) образ} other {#+ публичных образов}}",
+      "discord": "Получить их как роли в Discord"
+    }
   },
   "loadouts": {
     "import": "Импорт",

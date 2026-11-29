@@ -284,12 +284,15 @@ export const supabaseRepository: Repository = {
     const db = await createServerSupabase();
     // RLS limits the looks to what this visitor can see, so a hidden look is not counted,
     // and only public ones count, so the owner sees the numbers everyone else does.
-    const [profile, looks] = await Promise.all([
+    const [profile, looks, wins] = await Promise.all([
       db.from("profiles").select("display_name,verified,created_at,avatar_url").eq("id", id).maybeSingle(),
       db.from("outfits").select("upvotes,class_name").eq("author_id", id).eq("is_private", false),
+      db.rpc("look_of_the_week_wins_of", { creator: id }),
     ]);
     if (profile.error) throw new Error(profile.error.message);
     if (looks.error) throw new Error(looks.error.message);
+    // A badge is not worth the page: a failed count shows no Look of the Week badge.
+    if (wins.error) console.error("Could not count a creator's Look of the Week wins:", wins.error.message);
     if (!profile.data?.display_name) return null;
     const classes = new Map<ClassName, number>();
     for (const r of looks.data) {
@@ -303,6 +306,7 @@ export const supabaseRepository: Repository = {
       avatar: safeAvatar(profile.data.avatar_url),
       looks: looks.data.length,
       upvotes: looks.data.reduce((sum, r) => sum + r.upvotes, 0),
+      weekWins: typeof wins.data === "number" ? wins.data : 0,
       classes: [...classes].map(([className, n]) => ({ className, looks: n })).sort((a, b) => b.looks - a.looks),
     };
   },

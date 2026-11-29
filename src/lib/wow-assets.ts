@@ -43,6 +43,10 @@ const CONCEPTS = {
   title: "inv_scroll_11",
   effect: "spell_holy_divineillumination",
   unknown: "inv_misc_questionmark",
+  // A creator's badges (src/lib/badges.ts).
+  creator: "achievement_transmog_collections",
+  popular: "achievement_guildperk_mrpopularity",
+  week: "inv_misc_trophy_argent",
 } as const;
 
 export const concept = (name: keyof typeof CONCEPTS) => `/wow/ui/${CONCEPTS[name]}.jpg`;

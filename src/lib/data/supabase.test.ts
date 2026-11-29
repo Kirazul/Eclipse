@@ -399,8 +399,29 @@ describe("a creator's page", () => {
       ? Response.json({ display_name: "Kira", verified: true, created_at: row.created_at, avatar_url: null })
       : Response.json([{ upvotes: 3, class_name: null }, { upvotes: 4, class_name: null }]);
     expect(await repo.getCreator(row.author_id)).toEqual({
-      id: row.author_id, name: "Kira", verified: true, joinedAt: row.created_at, avatar: null, looks: 2, upvotes: 7, classes: [],
+      id: row.author_id, name: "Kira", verified: true, joinedAt: row.created_at, avatar: null, looks: 2, upvotes: 7, weekWins: 0, classes: [],
     });
+  });
+
+  it("counts the weeks they won Look of the Week, as the database recorded them", async () => {
+    reply = (url) => url.pathname.endsWith("/profiles")
+      ? Response.json({ display_name: "Kira", verified: false, created_at: row.created_at, avatar_url: null })
+      : url.pathname.endsWith("/rpc/look_of_the_week_wins_of")
+        ? Response.json(2)
+        : Response.json([]);
+    expect((await repo.getCreator(row.author_id))?.weekWins).toBe(2);
+    const wins = requests.find((r) => r.pathname.endsWith("/rpc/look_of_the_week_wins_of"));
+    expect(wins).toBeDefined();
+  });
+
+  it("still shows the page when the wins cannot be counted, with no Look of the Week badge", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    reply = (url) => url.pathname.endsWith("/profiles")
+      ? Response.json({ display_name: "Kira", verified: false, created_at: row.created_at, avatar_url: null })
+      : url.pathname.endsWith("/rpc/look_of_the_week_wins_of")
+        ? Response.json({ code: "42883", message: "function does not exist" }, { status: 404 })
+        : Response.json([]);
+    expect((await repo.getCreator(row.author_id))?.weekWins).toBe(0);
   });
 
   it("counts only public looks, so the owner sees the same numbers as everyone else", async () => {

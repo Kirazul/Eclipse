@@ -813,7 +813,17 @@
     "privateHere": "Only you see your private looks here.",
     "noneOfClass": "{name} has not published a {class} look yet.",
     "none": "{name} has not published a look yet.",
-    "upvoteCount": "{count, plural, one {# upvote} other {# upvotes}}"
+    "upvoteCount": "{count, plural, one {# upvote} other {# upvotes}}",
+    "badges": {
+      "title": "Badges",
+      "week": "Look of the Week",
+      "weekHint": "{count, plural, =1 {Won once} other {Won # times}}",
+      "popular": "Crowd Favourite",
+      "popularHint": "{count}+ upvotes",
+      "creator": "Gallery Creator",
+      "creatorHint": "{count, plural, =1 {Published a look} other {#+ public looks}}",
+      "discord": "Get them as Discord roles"
+    }
   },
   "loadouts": {
     "import": "Import",
