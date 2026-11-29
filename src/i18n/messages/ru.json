@@ -830,10 +830,10 @@
   },
   "gameSync": {
     "link": "Привязать игру",
-    "step1": "В игре откройте Eclipse и перейдите в Settings.",
-    "step2": "В разделе Website вставьте этот код и нажмите Link.",
+    "step1": "В игре откройте Eclipse и перейдите в Wardrobe, затем в Loadout.",
+    "step2": "Нажмите Link website, введите этот код и нажмите Link. В более старой версии Eclipse это раздел Website в Settings.",
     "once": "Код работает один раз и действует десять минут. Вводите его только в своей игре.",
-    "pasteHint": "Вставьте его в разделе Website в Settings Eclipse.",
+    "pasteHint": "Введите его в Eclipse: Wardrobe, Loadout, Link website.",
     "unlinked": "Игра отвязана",
     "unlinkedHint": "Ваши комплекты остаются здесь. У игры остаются свои копии.",
     "unlink": "Отвязать",

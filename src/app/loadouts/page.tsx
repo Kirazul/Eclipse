@@ -83,11 +83,15 @@ function Linked({ link, now }: { link: GameLink; now: number }) {
   );
 }
 
-/** A game picture's smaller copies, which the site stores beside every picture. */
+/**
+ * A game picture's smaller copies, which the site stores beside every picture.
+ * Cropped from the top, where the head is: the picture the game takes of each loadout is a
+ * 4:5 portrait of the whole figure, and cropped about its middle it showed a torso.
+ */
 function Thumb({ path, alt, className }: { path: string; alt: string; className: string }) {
   return (
     <span className={`relative block overflow-hidden rounded-md border border-line ${className}`}>
-      <ScreenshotThumb src={screenshotUrl(path)} alt={alt} sizes="12rem" className="object-cover" />
+      <ScreenshotThumb src={screenshotUrl(path)} alt={alt} sizes="12rem" className="object-cover object-top" />
     </span>
   );
 }
@@ -114,7 +118,7 @@ function ReadyToPublish({ sets }: { sets: GameSet[] }) {
             <>
               <div className="flex gap-1.5">
                 {set.gallery.slice(0, 3).map((path, i) => (
-                  <Thumb key={path} path={path} alt={t("pictureAlt", { name: set.name, index: i + 1 })} className="aspect-video w-24" />
+                  <Thumb key={path} path={path} alt={t("pictureAlt", { name: set.name, index: i + 1 })} className="aspect-[4/5] w-16" />
                 ))}
               </div>
               <div className="min-w-0 flex-1">
@@ -164,7 +168,8 @@ function SetCard({ set, now }: { set: GameSet; now: number }) {
   return (
     <article className="card-stroke flex flex-col overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:bg-surface-raised">
       <Link href={`/sets/${set.id}`} className="flex flex-1 flex-col gap-3 p-4" aria-label={t("open", { name: set.name })}>
-        {set.gallery.length > 0 && <Thumb path={set.gallery[0]} alt="" className="aspect-video w-full" />}
+        {/* The frame a published look's card has (OutfitCard), so a set looks here as it will there. */}
+        {set.gallery.length > 0 && <Thumb path={set.gallery[0]} alt="" className="aspect-[16/10] w-full" />}
         <div className="min-w-0">
           <h3 className="line-clamp-2 font-serif text-lg leading-tight font-normal tracking-[-0.01em]">{set.name}</h3>
           <p className="text-xs text-ink-faint">{t("updated", { when: ago(set.updatedAt, now, locale) })}</p>
