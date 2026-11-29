@@ -57,8 +57,9 @@ export default async function SetPage({ params }: Props) {
           </p>
           <ul className="flex flex-wrap gap-2">
             {set.gallery.map((path, i) => (
-              <li key={path} className="relative aspect-video w-40 overflow-hidden rounded-md border border-line">
-                <ScreenshotThumb src={screenshotUrl(path)} alt={ts("pictureAlt", { index: i + 1 })} sizes="10rem" className="object-cover" />
+              // The Gallery's own 4:5 frame, cropped from the top: the game's picture of a loadout whole, as it will be shown.
+              <li key={path} className="relative aspect-[4/5] w-32 overflow-hidden rounded-md border border-line">
+                <ScreenshotThumb src={screenshotUrl(path)} alt={ts("pictureAlt", { index: i + 1 })} sizes="8rem" className="object-cover object-top" />
               </li>
             ))}
           </ul>
