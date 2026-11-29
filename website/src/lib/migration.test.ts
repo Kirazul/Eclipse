@@ -19,7 +19,8 @@ function sources(dir: string): string[] {
   });
 }
 
-describe("the site stands alone", () => {
+// Reads every source file, the multi-megabyte item catalogue included, which is slow on a busy machine.
+describe("the site stands alone", { timeout: 30_000 }, () => {
   it("sends dinput8.dll to the public repo's latest release instead of hosting it", () => {
     expect(dllUrl).toBe("https://github.com/Kirazul/Eclipse/releases/latest/download/dinput8.dll");
     expect(existsSync(join(process.cwd(), "public", "dinput8.dll"))).toBe(false);
