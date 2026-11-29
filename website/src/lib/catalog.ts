@@ -1,4 +1,5 @@
 import "server-only";
+import coloursJson from "@/data/catalog/colours.json";
 import displaysJson from "@/data/catalog/displays.json";
 import enchantsJson from "@/data/catalog/enchants.json";
 import itemsJson from "@/data/catalog/items.json";
@@ -10,6 +11,7 @@ import {
   type ArmorType, type WorldGroup,
 } from "@/lib/domain";
 import { enchanted, type Outfit } from "@/lib/codec/outfit";
+import type { ItemColour } from "@/lib/item-colour";
 import type { WorldPlace } from "@/lib/codec/world";
 
 // tools/export_catalog.py writes these from the Eclipse data. Numbers in a code
@@ -27,6 +29,10 @@ const enchantById = enchantsJson as Record<string, string>;
 // tools/export_item_displays.mjs: the retail display each item's 3D model is baked under.
 const displayById = displaysJson as Record<string, number>;
 const displayOf = (id: number) => displayById[String(id)] ?? null;
+// tools/export_item_colours.mts: the one colour an icon clearly shows. Most show none.
+const colourByIcon = new Map(
+  Object.entries(coloursJson as Record<ItemColour, string[]>).flatMap(([colour, icons]) => icons.map((icon) => [icon, colour])),
+);
 const placeByTag = new Map(placeRows.map((r, i) => [r[0], { row: r, index: i }]));
 
 export const catalogCounts = {
@@ -71,14 +77,17 @@ export interface ItemHit {
   display: number | null;
 }
 
-/** Items a slot can wear, by name. An empty query lists the slot's first few. */
-export function searchItems(query: string, slot: number, limit = 24): ItemHit[] {
+/**
+ * Items a slot can wear, by name and, given a colour, only those whose icon shows it.
+ * An empty query lists the slot's first few.
+ */
+export function searchItems(query: string, slot: number, limit = 24, colour: ItemColour | null = null): ItemHit[] {
   const fits = SLOT_INV_TYPES[slot];
   if (!fits) return [];
   const q = query.trim().toLowerCase();
   const hits: ItemHit[] = [];
   for (const [id, name, invType, , icon] of itemsJson as ItemRow[]) {
-    if (fits.includes(invType) && name.toLowerCase().includes(q)) {
+    if (fits.includes(invType) && name.toLowerCase().includes(q) && (!colour || colourByIcon.get(icon) === colour)) {
       hits.push({ id, name, icon: icon || null, quality: qualityById[String(id)] ?? null, display: displayOf(id) });
       if (hits.length >= limit) break;
     }
