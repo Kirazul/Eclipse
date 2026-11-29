@@ -2,6 +2,7 @@
 
     python tools/export_item_names.py --eclipse <path-to-eclipse-dev>
     python tools/export_item_names.py --eclipse ... --check   # report, write nothing
+    python tools/export_item_names.py --eclipse ... --icons   # also write missing icons
 
 The overlay links its item names into dinput8.dll (ItemNames.h has where they come
 from: the realm's own strings, preserved by its players). They replace names.edb,
@@ -13,11 +14,13 @@ Reads, never writes, the Eclipse tree:
     src/eclipse/generated/item_names.bin   item id -> the realm's name (ItemNames.cpp)
     Eclipse/data/wardrobe/items.edb        item id -> slot, class, subclass
     Eclipse/data/appearances/catalogue.ecap  item icons
+    Eclipse/data/wardrobe/icons.pak        64x64 BC2 icon atlas, only with --icons
     work/<line>/plan.json                  retail item quality, met on the name
 
 Rewrites, for realm ids only:
     src/data/catalog/items.json   [id, name, invType, armor, icon]
     src/data/catalog/quality.json item id -> quality, only where a plan names it
+    public/icons/<name>.webp      only with --icons, and only icons with no file yet
 
 The retail lines' rows (an id with a line byte in its top eight bits) stay exactly
 as export_catalog.py wrote them. As there, every named item gets a row, since a
@@ -35,8 +38,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from export_catalog import (OUT, armor_of, read_ecap, read_items, read_qualities,  # noqa: E402
-                            write)
+from export_catalog import (ICONS, OUT, armor_of, export_icons, read_ecap,  # noqa: E402
+                            read_items, read_qualities, write)
 
 REALM_IDS = 1 << 24
 
@@ -125,6 +128,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--eclipse", default=os.environ.get("ECLIPSE_DEV"))
     ap.add_argument("--check", action="store_true", help="report the change, write nothing")
+    ap.add_argument("--icons", action="store_true", help="also write each icon the rows name that has no file")
     a = ap.parse_args()
     if not a.eclipse:
         raise SystemExit("pass --eclipse <Eclipse source folder> or set ECLIPSE_DEV")
@@ -185,6 +189,16 @@ def main() -> int:
     if not a.check:
         write("items.json", rows)
         write("quality.json", quality)
+    if a.icons and not a.check:
+        # export_icons keeps a file that exists, so this adds only the missing ones, in
+        # export_catalog.py's format. A name the atlas lacks stays missing, and the site
+        # falls back for it (ItemIcon in src/lib/wow-assets.ts).
+        want = {r[4] for r in rows if r[4]}
+        before = [n for n in want if not (ICONS / (n + ".webp")).exists()]
+        export_icons(data / "wardrobe" / "icons.pak", set(before))
+        after = [n for n in before if not (ICONS / (n + ".webp")).exists()]
+        print("icons: %d named, %d had no file, %d written, %d not in the atlas" % (
+            len(want), len(before), len(before) - len(after), len(after)))
     return 0
 
 
