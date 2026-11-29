@@ -1,6 +1,33 @@
 import { describe, expect, it } from "vitest";
 import ru from "@/i18n/messages/ru.json";
-import { pageMetadata, PAGES, siteStructuredData, type PagePath } from "@/lib/seo";
+import { lookStructuredData, pageMetadata, PAGES, siteStructuredData, type PagePath } from "@/lib/seo";
+import type { OutfitPost } from "@/lib/data/types";
+
+const LOOK = {
+  id: "11111111-1111-4111-8111-111111111111", title: "Dark </script> Ranger", code: "ECA1:x", gallery: ["https://pictures.test/a.avif"],
+  author: "Edvin", authorId: "22222222-2222-4222-8222-222222222222", authorVerified: false, upvotes: 3, createdAt: "2026-11-20T10:00:00Z",
+} as unknown as OutfitPost;
+
+describe("what search engines read about a look", () => {
+  it("names it, its author, picture, date and upvotes, all as recorded", () => {
+    const data = JSON.parse(lookStructuredData(LOOK, "8 pieces"));
+    expect(data).toMatchObject({
+      "@type": "CreativeWork", name: "Dark </script> Ranger", description: "8 pieces", dateCreated: "2026-11-20T10:00:00Z",
+      author: { name: "Edvin", url: expect.stringContaining("/creators/22222222") },
+      interactionStatistic: { userInteractionCount: 3 },
+    });
+    expect(data.image).toMatch(/\/community-gallery\/11111111-[^/]+\/cover$/);
+  });
+
+  it("leaves out what was never recorded instead of filling it in", () => {
+    const data = JSON.parse(lookStructuredData({ ...LOOK, gallery: [], author: null, authorId: null, upvotes: null, createdAt: null }, "x"));
+    for (const key of ["image", "author", "interactionStatistic", "dateCreated"]) expect(data).not.toHaveProperty(key);
+  });
+
+  it("cannot close its script tag, whatever the title says", () => {
+    expect(lookStructuredData(LOOK, "x")).not.toContain("</script>");
+  });
+});
 
 const paths = Object.keys(PAGES) as PagePath[];
 const SUFFIX = " · Eclipse";
