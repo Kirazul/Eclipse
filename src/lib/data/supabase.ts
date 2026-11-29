@@ -335,6 +335,23 @@ export const supabaseRepository: Repository = {
     const { posts } = await listOutfits({ sort: "top", pageSize: SEARCH_INDEX_SIZE });
     return posts.map(({ id, title, author }) => ({ id, title, author }));
   },
+  async randomLookId() {
+    const db = await createServerSupabase();
+    // Count, then read the one row at a random place: two small queries, however many looks.
+    const { count, error } = await db.from("outfits").select("id", { count: "exact", head: true }).eq("is_private", false);
+    if (error) throw new Error(error.message);
+    if (!count) return null;
+    const at = Math.floor(Math.random() * count);
+    const { data, error: rowError } = await db
+      .from("outfits")
+      .select("id")
+      .eq("is_private", false)
+      .order("created_at")
+      .order("id")
+      .range(at, at);
+    if (rowError) throw new Error(rowError.message);
+    return (data as { id: string }[])[0]?.id ?? null;
+  },
   async sitemapEntries() {
     const db = await createServerSupabase();
     const looks: string[] = [];

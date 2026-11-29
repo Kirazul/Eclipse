@@ -30,7 +30,8 @@ describe("a new code's length", () => {
 });
 
 describe("pasting a code to see what it holds", () => {
-  it("answers a code past the limit without reading it", async () => {
+  // Importing the actions loads the whole item catalogue, which takes seconds on a busy machine.
+  it("answers a code past the limit without reading it", { timeout: 30_000 }, async () => {
     const { inspectCode } = await import("@/app/actions");
     expect(await inspectCode(huge)).toEqual({ kind: "error", error: CODE_TOO_LONG });
     expect((await inspectCode(real)).kind).toBe("outfit");

@@ -29,6 +29,8 @@ export interface Interaction {
   guild_locale?: string;
   /** In a server: who asked, with their permissions there. Signed by Discord, so trusted. */
   member?: { user: { id: string; username?: string; global_name?: string | null }; permissions?: string };
+  /** Outside a server (a DM, or the app installed to a person): who asked. Signed by Discord too. */
+  user?: { id: string; username?: string; global_name?: string | null };
   /** For a click, or a form a click opened: the message the button is on. */
   message?: { id: string; flags?: number };
   data?: CommandData;

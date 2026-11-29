@@ -67,7 +67,7 @@ export function RandomLookButton() {
   return (
     // A full request: the route answers with a redirect, which the client router would cache.
     // eslint-disable-next-line @next/next/no-html-link-for-pages
-    <a href="/community-gallery/random" className="btn btn--ghost btn--sm">
+    <a href="/community-gallery/random" rel="nofollow" className="btn btn--ghost btn--sm">
       <Shuffle className="size-3.5" strokeWidth={1.75} aria-hidden />
       <span>{t("random")}</span>
     </a>

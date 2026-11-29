@@ -3,6 +3,7 @@ import { repository } from "@/lib/data";
 import { adminConfigured, discordSendToGame, discordVote } from "@/lib/data/admin";
 import { plain } from "@/lib/discord";
 import { cleanSetName } from "@/lib/game-sync/wire";
+import { CODE_MAX } from "@/lib/limits";
 import { siteUrl } from "@/lib/site";
 import { MESSAGE, say, type ClickAnswer, type Interaction } from "./reply";
 import { translator, type T } from "./t";
@@ -31,8 +32,8 @@ export async function lookButton(interaction: Interaction): Promise<ClickAnswer>
   const t = translator(interaction.locale);
   const click = BUTTON.exec(interaction.data?.custom_id ?? "");
   if (!click) return privately(t("bot.gone"));
-  // Discord signs who clicked; in a server that is the member.
-  const who = interaction.member?.user;
+  // Discord signs who clicked: the member in a server, the user in a DM.
+  const who = interaction.member?.user ?? interaction.user;
   if (!who || !adminConfigured()) return privately(t("bot.look.serverOnly"));
   const [, verb, id] = click;
 
@@ -42,6 +43,8 @@ export async function lookButton(interaction: Interaction): Promise<ClickAnswer>
   const needAccount = t("bot.look.needAccount", { site: siteUrl });
 
   if (verb === "send") {
+    // A look published before CODE_MAX may be too large for a set, as on the site.
+    if (post.code.length > CODE_MAX) return privately(t("bot.look.tooLarge"));
     const result = await discordSendToGame(who.id, cleanSetName(post.title), post.code);
     if (!result.account) return privately(needAccount);
     if (!result.sent) return privately(t("bot.look.full"));

@@ -12,7 +12,7 @@ import { decodeWorld, OUTFIT_WORLD_TAG } from "@/lib/codec/world";
 import { repository } from "@/lib/data";
 import { adminConfigured, recordCopy } from "@/lib/data/admin";
 import {
-  COMMENT_REPORT_REASONS, REPORT_REASONS, type CommentReportReason, type ReportReason,
+  COMMENT_REPORT_REASONS, REPORT_REASONS, type CommentReportReason, type OutfitPost, type ReportReason,
 } from "@/lib/data/types";
 import { commentSchema } from "@/lib/comments";
 import { creatorOf, grantCreatorOfLook, recheckCreator } from "@/lib/discord-roles";
@@ -67,16 +67,35 @@ export async function publishOutfit(input: SubmitOutfit): Promise<Published> {
  * database (sign-in, public name, the hourly limit, one public look per code, and the
  * trigger that takes the set's pictures), then the Discord feed and the Creator role.
  */
-async function publish(input: SubmitOutfit): Promise<Published> {
+async function publish(input: SubmitOutfit, batch?: OutfitPost[]): Promise<Published> {
   const parsed = submitOutfitSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const r = await repository.createOutfit(parsed.data);
   if (!r.ok) return r;
   revalidateHub();
   const post = r.value;
-  after(() => announceLook(post));
-  after(() => grantCreatorOfLook(post.id));
+  // A batch announces its looks together once it is done (publishGameSets).
+  if (batch) batch.push(post);
+  else {
+    after(() => announceLook(post));
+    after(() => grantCreatorOfLook(post.id));
+  }
   return { ok: true, id: post.id };
+}
+
+/** Discord takes about five posts every two seconds on one webhook; a batch stays well under. */
+const FEED_GAP_MS = 1000;
+
+/** One player's batch: the feed gets its looks one at a time, and the Creator role is given once. */
+function announceBatch(posts: OutfitPost[]) {
+  if (!posts.length) return;
+  after(async () => {
+    for (const [i, post] of posts.entries()) {
+      if (i) await new Promise((resolve) => setTimeout(resolve, FEED_GAP_MS));
+      await announceLook(post).catch((error) => console.error("A batch feed post failed:", error));
+    }
+    await grantCreatorOfLook(posts[0].id);
+  });
 }
 
 // No more sets can hold pictures than pictures can wait on them.
@@ -91,7 +110,9 @@ export async function publishGameSets(ids: string[]): Promise<{ ok: true; value:
   const parsed = setIdsSchema.safeParse(ids);
   if (!parsed.success) return said({ ok: false as const, error: "Choose the loadouts to publish." });
   if (!(await repository.getAccount())) return said({ ok: false as const, error: "Sign in to publish." });
-  const done = await publishSetsInTurn(parsed.data, { getSet: (id) => repository.getGameSet(id), publish });
+  const posted: OutfitPost[] = [];
+  const done = await publishSetsInTurn(parsed.data, { getSet: (id) => repository.getGameSet(id), publish: (look) => publish(look, posted) });
+  announceBatch(posted);
   if (done.outcomes.some((o) => o.ok)) revalidatePath("/loadouts");
   const locale = await getLocale();
   const tell = (error: string) => errorIn(isLocale(locale) ? locale : "en", error);
