@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { SlotId } from "@eclipse/format";
 import { useEffect, useRef, useState } from "react";
+import { term } from "@/i18n/terms";
 import { SLOT_NAMES } from "@/lib/domain";
 import { bodyOf, lookTextOf, slotIdOf, wornOf, type Wearer } from "@/lib/viewer/figure";
 import { isAbort, useEngine } from "@/lib/viewer/use-engine";
@@ -26,6 +27,7 @@ export function ModelStage({ pieces, wearer, children }: {
   // The body on this engine; a new engine (a remount) has none yet.
   const body = useRef<{ on: object; id: string } | null>(null);
   const t = useTranslations("shots");
+  const tw = useTranslations();
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [notShown, setNotShown] = useState<number[]>([]);
 
@@ -74,7 +76,9 @@ export function ModelStage({ pieces, wearer, children }: {
         {children && status === "ready" && <div className="absolute inset-x-2 bottom-2 flex items-center gap-2">{children}</div>}
       </div>
       {notShown.length > 0 && (
-        <p className="text-center text-xs text-ink-dim">Not in the preview: {notShown.map((slot) => SLOT_NAMES[slot]).join(", ")}.</p>
+        <p className="text-center text-xs text-ink-dim">
+          {t("notInPreview", { slots: notShown.map((slot) => term(tw, "slot", SLOT_NAMES[slot])).join(", ") })}
+        </p>
       )}
     </div>
   );
