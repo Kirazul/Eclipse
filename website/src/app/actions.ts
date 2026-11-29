@@ -7,20 +7,20 @@ import { getLocale } from "next-intl/server";
 import { z } from "zod";
 import { resolveOutfit, resolveWorld, type ResolvedOutfit, type ResolvedWorldPlace } from "@/lib/catalog";
 import { decodeOutfit, OUTFIT_TAG, type Outfit } from "@/lib/codec/outfit";
-import { CODE_TOO_LONG, displayNameSchema, submitOutfitSchema, type SubmitOutfit } from "@/lib/codec/schema";
+import { CODE_TOO_LONG, displayNameSchema, outfitCodeSchema, submitOutfitSchema, type SubmitOutfit } from "@/lib/codec/schema";
 import { decodeWorld, OUTFIT_WORLD_TAG } from "@/lib/codec/world";
 import { repository } from "@/lib/data";
 import { adminConfigured, recordCopy } from "@/lib/data/admin";
-import {
-  COMMENT_REPORT_REASONS, REPORT_REASONS, type CommentReportReason, type OutfitPost, type ReportReason,
-} from "@/lib/data/types";
+import { COMMENT_REPORT_REASONS, REPORT_REASONS, type CommentReportReason, type ReportReason } from "@/lib/data/types";
 import { commentSchema } from "@/lib/comments";
 import { creatorOf, grantCreatorOfLook, recheckCreator } from "@/lib/discord-roles";
-import { CODE_MAX, GAME_PICTURES_MAX, MAX_SCREENSHOT_BYTES, SCREENSHOT_TYPES } from "@/lib/limits";
+import { CODE_MAX } from "@/lib/limits";
 import { announceLook } from "@/lib/look-feed";
 import { alertCommentReport, alertModerators } from "@/lib/moderation-alert";
-import { publishSetsInTurn, type Published, type PublishedSets } from "@/lib/publish-sets";
-import { UPLOAD_PATH } from "@/lib/screenshots";
+import {
+  newestPicture, OWN_LOOKS, SET_NOT_READY, setAsLook, setOfCode, stateOfCode, type LoadoutState, type Published,
+} from "@/lib/loadouts";
+import { cleanSetName } from "@/lib/game-sync/wire";
 import { visitorOf } from "@/lib/visitor";
 import { errorIn } from "@/i18n/errors";
 import { isLocale } from "@/i18n/locales";
@@ -58,93 +58,115 @@ export async function inspectCode(text: string): Promise<InspectResult> {
   return { kind: "outfit", outfit: r.outfit, resolved: resolveOutfit(r.outfit), warnings: r.warnings };
 }
 
-export async function publishOutfit(input: SubmitOutfit): Promise<Published> {
-  return said(publish(input));
-}
-
 /**
- * The one way a look is published, from the form or a ready set: the schema, then the
- * database (sign-in, public name, the hourly limit, one public look per code, and the
- * trigger that takes the set's pictures), then the Discord feed and the Creator role.
+ * The one way a look is published: the schema, then the database (sign-in, public name,
+ * the hourly limit, one public look per code, and the trigger that takes the set's
+ * picture), then the Discord feed and the Creator role.
  */
-async function publish(input: SubmitOutfit, batch?: OutfitPost[]): Promise<Published> {
+async function publish(input: SubmitOutfit): Promise<Published> {
   const parsed = submitOutfitSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const r = await repository.createOutfit(parsed.data);
   if (!r.ok) return r;
   revalidateHub();
   const post = r.value;
-  // A batch announces its looks together once it is done (publishGameSets).
-  if (batch) batch.push(post);
-  else {
-    after(() => announceLook(post));
-    after(() => grantCreatorOfLook(post.id));
-  }
+  after(() => announceLook(post));
+  after(() => grantCreatorOfLook(post.id));
   return { ok: true, id: post.id };
 }
 
-/** Discord takes about five posts every two seconds on one webhook; a batch stays well under. */
-const FEED_GAP_MS = 1000;
-
-/** One player's batch: the feed gets its looks one at a time, and the Creator role is given once. */
-function announceBatch(posts: OutfitPost[]) {
-  if (!posts.length) return;
-  after(async () => {
-    for (const [i, post] of posts.entries()) {
-      if (i) await new Promise((resolve) => setTimeout(resolve, FEED_GAP_MS));
-      await announceLook(post).catch((error) => console.error("A batch feed post failed:", error));
-    }
-    await grantCreatorOfLook(posts[0].id);
-  });
+/**
+ * Where the look a code holds stands in the visitor's account. Null for a visitor who is
+ * not signed in. `pasted` is the code as it was pasted, before this site wrote it out its
+ * own way: a look in the Gallery is found by the code it was published with.
+ */
+export async function loadoutFor(code: string, pasted?: string): Promise<LoadoutState | null> {
+  if (typeof code !== "string" || code.length > CODE_MAX) return null;
+  const account = await repository.getAccount();
+  if (!account) return null;
+  const [sets, mine] = await Promise.all([
+    repository.listGameSets(),
+    repository.listOutfits({ sort: "newest", authorId: account.id, pageSize: OWN_LOOKS, includePrivate: true }),
+  ]);
+  const state = stateOfCode(code, sets, mine.posts);
+  if (state.picture) return state;
+  // No picture of its own yet: the Gallery's picture of the same look, if it has one.
+  const spelled = [setOfCode(code, sets)?.code, typeof pasted === "string" ? pasted.trim() : undefined, code]
+    .filter((c): c is string => typeof c === "string" && c.length > 0 && c.length <= CODE_MAX);
+  const shown = await repository.publicPictures(spelled);
+  const path = spelled.map((c) => shown[c]).find(Boolean) ?? null;
+  return stateOfCode(code, sets, mine.posts, path);
 }
 
-// No more sets can hold pictures than pictures can wait on them.
-const setIdsSchema = z.array(z.uuid()).min(1).max(GAME_PICTURES_MAX);
+const saveLoadoutSchema = z.object({
+  /** The saved set, from its card. Without it the set is found by the code, or added. */
+  setId: z.uuid().optional(),
+  code: outfitCodeSchema.optional(),
+  /** What a new loadout is called, and the title it is published under. */
+  name: z.string().max(200).optional(),
+  isPublic: z.boolean(),
+  remixedFrom: z.uuid().optional(),
+});
+
+export type SavedLoadout = { added: boolean; isPublic: boolean; lookId: string | null };
 
 /**
- * Ready sets published as they are, with what the form would have filled in, one at a time
- * down the form's own path. Each answer says what became of every set, and when the hourly
- * limit stopped the batch, how many were never tried and why.
+ * The one thing a player does with a loadout here: keep it, private or public. A look the
+ * account has not saved is filed with its loadouts, where its game picks it up. Public
+ * publishes it with the picture its game took, or shows the account's look with that code
+ * again; private hides that look. Nothing is published twice.
  */
-export async function publishGameSets(ids: string[]): Promise<{ ok: true; value: PublishedSets } | { ok: false; error: string }> {
-  const parsed = setIdsSchema.safeParse(ids);
-  if (!parsed.success) return said({ ok: false as const, error: "Choose the loadouts to publish." });
-  if (!(await repository.getAccount())) return said({ ok: false as const, error: "Sign in to publish." });
-  const posted: OutfitPost[] = [];
-  const done = await publishSetsInTurn(parsed.data, { getSet: (id) => repository.getGameSet(id), publish: (look) => publish(look, posted) });
-  announceBatch(posted);
-  if (done.outcomes.some((o) => o.ok)) revalidatePath("/loadouts");
-  const locale = await getLocale();
-  const tell = (error: string) => errorIn(isLocale(locale) ? locale : "en", error);
-  return {
-    ok: true,
-    value: {
-      ...done,
-      outcomes: done.outcomes.map((o) => (o.ok ? o : { ...o, error: tell(o.error) })),
-      stoppedBy: done.stoppedBy && tell(done.stoppedBy),
-    },
-  };
+export async function saveLoadout(input: z.input<typeof saveLoadoutSchema>): Promise<
+  { ok: true; value: SavedLoadout } | { ok: false; error: string; existing?: string }
+> {
+  const parsed = saveLoadoutSchema.safeParse(input);
+  if (!parsed.success) return said({ ok: false as const, error: parsed.error.issues[0].message });
+  const { setId, name, isPublic, remixedFrom } = parsed.data;
+  const account = await repository.getAccount();
+  if (!account) return said({ ok: false as const, error: "Sign in to save loadouts." });
+
+  const [sets, mine] = await Promise.all([
+    repository.listGameSets(),
+    repository.listOutfits({ sort: "newest", authorId: account.id, pageSize: OWN_LOOKS, includePrivate: true }),
+  ]);
+  const chosen = setId ? sets.find((s) => s.id === setId) : undefined;
+  if (setId && !chosen) return said({ ok: false as const, error: SET_NOT_READY });
+  const code = chosen?.code ?? parsed.data.code;
+  if (!code) return said({ ok: false as const, error: "Paste a loadout code first." });
+  const state = stateOfCode(code, chosen ? [chosen] : sets, mine.posts);
+  if (isPublic && !state.canBePublic) return said({ ok: false as const, error: SET_NOT_READY });
+
+  let added = false;
+  if (!state.setId) {
+    if (!name?.trim()) return said({ ok: false as const, error: "Give the loadout a name." });
+    const sent = await repository.sendToGame(cleanSetName(name), code);
+    if (!sent.ok) return said(sent);
+    added = true;
+  }
+
+  let lookId = state.lookId;
+  if (isPublic && lookId === null) {
+    const set = chosen ?? sets.find((s) => s.id === state.setId);
+    if (!set || !newestPicture(set)) return said({ ok: false as const, error: SET_NOT_READY });
+    const look = setAsLook(set, name);
+    const r = await publish({ ...look, remixedFrom });
+    if (!r.ok) return said(r);
+    lookId = r.id;
+    // Pictures the game sent before a set kept only its newest: the look took that one.
+    for (const path of set.gallery) {
+      if (!look.gallery.includes(path)) await repository.removeSetPicture(set.id, path);
+    }
+  } else if (lookId !== null && isPublic !== state.isPublic) {
+    const r = await showOrHide(lookId, !isPublic);
+    if (!r.ok) return said(r);
+  }
+  revalidatePath("/loadouts");
+  return { ok: true, value: { added, isPublic, lookId: isPublic ? lookId : null } };
 }
 
 function revalidateHub() {
   revalidatePath("/community-gallery");
   revalidatePath("/");
-}
-
-export async function uploadScreenshot(form: FormData) {
-  const file = form.get("file");
-  if (!(file instanceof File)) return said({ ok: false as const, error: "Choose a screenshot first." });
-  if (!(SCREENSHOT_TYPES as readonly string[]).includes(file.type)) {
-    return said({ ok: false as const, error: "Screenshots can be PNG, JPEG or WebP." });
-  }
-  if (file.size > MAX_SCREENSHOT_BYTES) return said({ ok: false as const, error: "Keep each screenshot under 4 MB." });
-  return said(repository.uploadScreenshot(file));
-}
-
-/** A screenshot taken back off the form before publishing. Its slot is freed too. */
-export async function removeScreenshot(path: string) {
-  if (!UPLOAD_PATH.test(path)) return said({ ok: false as const, error: "That is not an uploaded screenshot." });
-  return said(repository.removeScreenshot(path));
 }
 
 export async function deleteLook(id: string) {
@@ -166,6 +188,10 @@ export async function deleteLook(id: string) {
  */
 export async function setLookPrivate(id: string, isPrivate: boolean) {
   if (typeof isPrivate !== "boolean") return said({ ok: false as const, error: "That look could not be changed." });
+  return said(showOrHide(id, isPrivate));
+}
+
+async function showOrHide(id: string, isPrivate: boolean) {
   const r = await repository.setOutfitPrivate(id, isPrivate);
   if (r.ok) {
     revalidateHub();
@@ -176,7 +202,7 @@ export async function setLookPrivate(id: string, isPrivate: boolean) {
       else await grantCreatorOfLook(id);
     });
   }
-  return said(r);
+  return r;
 }
 
 export async function saveDisplayName(name: string) {
@@ -213,14 +239,6 @@ export async function unlinkGame(id: string) {
 export async function removeGameSet(id: string) {
   const r = await repository.removeGameSet(id);
   if (r.ok) revalidatePath("/loadouts");
-  return said(r);
-}
-
-/** One of the game's pictures taken off a set, from the set's publish form. */
-export async function removeSetPicture(setId: string, path: string) {
-  if (!UPLOAD_PATH.test(path)) return said({ ok: false as const, error: "That is not one of the set's pictures." });
-  const r = await repository.removeSetPicture(setId, path);
-  if (r.ok) revalidatePath(`/sets/${setId}`);
   return said(r);
 }
 

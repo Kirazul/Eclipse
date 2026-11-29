@@ -17,7 +17,6 @@ const RU: Record<string, string> = {
   "Sign in to report a comment.": "Войдите, чтобы пожаловаться на комментарий.",
   "Sign in to report a look.": "Войдите, чтобы пожаловаться на образ.",
   "Sign in to send looks to your game.": "Войдите, чтобы отправлять образы в игру.",
-  "Sign in to upload.": "Войдите, чтобы загружать файлы.",
   "Sign in to vote.": "Войдите, чтобы голосовать.",
 
   // Publishing and editing looks
@@ -34,25 +33,18 @@ const RU: Record<string, string> = {
   "That look could not be deleted. Try again.": "Не удалось удалить образ. Попробуйте ещё раз.",
   "That look is gone.": "Этого образа больше нет.",
   "That outfit could not be saved. Try again.": "Не удалось сохранить образ. Попробуйте ещё раз.",
-  "That loadout is gone, or has no pictures to publish.": "Этого комплекта больше нет, или у него нет снимков для публикации.",
-  "Choose the loadouts to publish.": "Выберите комплекты для публикации.",
+  "That loadout is gone, or has no picture from your game yet.": "Этого комплекта больше нет, или игра ещё не прислала его снимок.",
+  "Sign in to save loadouts.": "Войдите, чтобы сохранять комплекты.",
+  "Paste a loadout code first.": "Сначала вставьте код комплекта.",
+  "Give the loadout a name.": "Дайте комплекту название.",
   "This look is already in the Community Gallery.": "Этот образ уже есть в Галерее сообщества.",
   "You can only change your own looks.": "Изменять можно только свои образы.",
   "You can only delete your own looks.": "Удалять можно только свои образы.",
 
   // Screenshots and pictures
-  "Choose a screenshot first.": "Сначала выберите скриншот.",
-  "Keep each screenshot under 4 MB.": "Каждый скриншот должен быть меньше 4 МБ.",
-  "Screenshots can be PNG, JPEG or WebP.": "Скриншоты могут быть в формате PNG, JPEG или WebP.",
-  "That file could not be read as an image.": "Этот файл не удалось прочитать как изображение.",
-  "That is not an uploaded screenshot.": "Это не загруженный скриншот.",
-  "That is not one of the set's pictures.": "Это не изображение из этого комплекта.",
   "That picture could not be removed. Try again.": "Не удалось удалить изображение. Попробуйте ещё раз.",
   "That picture could not be removed.": "Не удалось удалить изображение.",
-  "That screenshot could not be removed.": "Не удалось удалить скриншот.",
-  "That screenshot could not be stored. Try again.": "Не удалось сохранить скриншот. Попробуйте ещё раз.",
   "Upload screenshots from this computer.": "Загружайте скриншоты с этого компьютера.",
-  "You have 60 screenshots stored. Delete a look to free some up.": "У вас сохранено 60 скриншотов. Удалите образ, чтобы освободить место.",
 
   // Votes, bookmarks and reports
   "Choose a reason first.": "Сначала выберите причину.",

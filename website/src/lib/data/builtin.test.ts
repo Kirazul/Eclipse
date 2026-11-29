@@ -154,7 +154,6 @@ describe("the built-in looks", () => {
     expect(created.ok).toBe(false);
     expect((await repo.vote("crystal-scholar", true)).ok).toBe(false);
     expect(await repo.votedOn(["crystal-scholar"])).toEqual([]);
-    expect((await repo.uploadScreenshot(new File([], "a.png"))).ok).toBe(false);
     expect((await repo.report("crystal-scholar", "spam")).ok).toBe(false);
     expect((await repo.setBookmark("crystal-scholar", true)).ok).toBe(false);
     expect((await repo.dismissReports("crystal-scholar")).ok).toBe(false);

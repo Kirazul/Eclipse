@@ -1,5 +1,4 @@
 import { createClient } from "@supabase/supabase-js";
-import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LOOKS_PER_PAGE } from "@/lib/domain";
 import { COMMENTS_PER_PAGE } from "@/lib/limits";
@@ -152,82 +151,6 @@ describe("a post from the database", () => {
     reply = () => Response.json({ ...row, discord_name: "Shadow" });
     const post = await repo.getOutfit(row.id);
     expect(post).toMatchObject({ author: "Kira", authorId: row.author_id, sharedOnDiscord: false });
-  });
-});
-
-describe("screenshots", () => {
-  const stored = () => Response.json({ Key: "showcase/x", Id: "x" });
-  const refused = (message: string) => Response.json({ statusCode: "403", error: "Unauthorized", message }, { status: 400 });
-  const screenshot = async () => {
-    const png = await sharp({ create: { width: 64, height: 36, channels: 3, background: "#403020" } }).png().toBuffer();
-    return new File([new Uint8Array(png)], "capture.png", { type: "image/png" });
-  };
-
-  it("stores a full file, its thumbnail and its small copy in the person's folder", async () => {
-    user = { id: row.author_id };
-    reply = stored;
-    const result = await repo.uploadScreenshot(await screenshot());
-    if (!result.ok) throw new Error(result.error);
-    expect(result.value).toMatch(new RegExp(`^${row.author_id}/[0-9a-f-]{36}\\.avif$`));
-    expect(requests.map((r) => r.pathname)).toEqual([
-      `/storage/v1/object/showcase/${result.value.replace(".avif", "-thumb.avif")}`,
-      `/storage/v1/object/showcase/${result.value.replace(".avif", "-small.avif")}`,
-      `/storage/v1/object/showcase/${result.value}`,
-    ]);
-  });
-
-  it("needs a session, and does no work without one", async () => {
-    expect(await repo.uploadScreenshot(await screenshot())).toEqual({ ok: false, error: "Sign in to upload." });
-    expect(requests).toHaveLength(0);
-  });
-
-  it("says so when the file is not an image", async () => {
-    user = { id: row.author_id };
-    const result = await repo.uploadScreenshot(new File(["not an image"], "a.png", { type: "image/png" }));
-    expect(result).toEqual({ ok: false, error: "That file could not be read as an image." });
-    expect(requests).toHaveLength(0);
-  });
-
-  it("explains the limit when the database refuses another", async () => {
-    user = { id: row.author_id };
-    reply = () => refused("new row violates row-level security policy");
-    expect(await repo.uploadScreenshot(await screenshot())).toEqual({
-      ok: false,
-      error: "You have 60 screenshots stored. Delete a look to free some up.",
-    });
-  });
-
-  it("leaves no smaller copy behind when the full file is refused", async () => {
-    user = { id: row.author_id };
-    let uploads = 0;
-    reply = (url) => {
-      if (!url.pathname.includes(row.author_id)) return Response.json([]);
-      return ++uploads <= 2 ? stored() : refused("new row violates row-level security policy");
-    };
-    const result = await repo.uploadScreenshot(await screenshot());
-    expect(result.ok).toBe(false);
-    expect(removed).toHaveLength(2);
-    expect(removed[0]).toMatch(/-thumb\.avif$/);
-    expect(removed[1]).toMatch(/-small\.avif$/);
-  });
-
-  it("leaves no thumbnail behind when the small copy is refused", async () => {
-    user = { id: row.author_id };
-    let uploads = 0;
-    reply = (url) => {
-      if (!url.pathname.includes(row.author_id)) return Response.json([]);
-      return ++uploads === 1 ? stored() : refused("new row violates row-level security policy");
-    };
-    const result = await repo.uploadScreenshot(await screenshot());
-    expect(result).toEqual({ ok: false, error: "You have 60 screenshots stored. Delete a look to free some up." });
-    expect(removed).toHaveLength(1);
-    expect(removed[0]).toMatch(/-thumb\.avif$/);
-  });
-
-  it("removes a file and its smaller copies together", async () => {
-    user = { id: row.author_id };
-    expect(await repo.removeScreenshot(SHOT)).toEqual({ ok: true, value: SHOT });
-    expect(removed).toEqual([SHOT, THUMB, SMALL]);
   });
 });
 
@@ -880,5 +803,43 @@ describe("comments", () => {
     }]);
     reply = failWith("42501", 403);
     expect(await repo.listCommentReports()).toEqual([]);
+  });
+});
+
+describe("the Gallery's picture of a code", () => {
+  const CODE = "ECA1:c2xvdCAwIDEK";
+
+  it("asks once for every code, each once, and answers the cover by code", async () => {
+    let asked: unknown = null;
+    reply = (_url, init) => {
+      asked = JSON.parse(String(init?.body));
+      return Response.json([{ code: CODE, path: SHOT }]);
+    };
+    expect(await repo.publicPictures([CODE, "ECA1:AA", CODE])).toEqual({ [CODE]: SHOT });
+    expect(requests).toHaveLength(1);
+    expect(requests[0].pathname).toBe("/rest/v1/rpc/public_pictures_for_codes");
+    expect(asked).toEqual({ p_codes: [CODE, "ECA1:AA"] });
+  });
+
+  it("asks nothing when there is no code to ask about", async () => {
+    expect(await repo.publicPictures([])).toEqual({});
+    expect(requests).toHaveLength(0);
+  });
+
+  it("finds nothing, quietly, on a database that does not have the function yet", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    reply = () => Response.json({ code: "PGRST202", message: "Could not find the function" }, { status: 404 });
+    expect(await repo.publicPictures([CODE])).toEqual({});
+    expect(logged).not.toHaveBeenCalled();
+    logged.mockRestore();
+  });
+
+  it("takes only a stored picture's path as an answer", async () => {
+    reply = () => Response.json([{ code: CODE, path: "https://elsewhere.example/a.avif" }, { code: "ECA1:AA", path: null }]);
+    expect(await repo.publicPictures([CODE, "ECA1:AA"])).toEqual({});
+  });
+
+  it("is empty on the built-in looks, which have no Gallery behind them", async () => {
+    expect(await builtinRepository.publicPictures([CODE])).toEqual({});
   });
 });
