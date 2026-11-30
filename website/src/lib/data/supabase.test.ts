@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LOOKS_PER_PAGE } from "@/lib/domain";
 import { COMMENTS_PER_PAGE } from "@/lib/limits";
@@ -862,5 +863,103 @@ describe("the Gallery's picture of a code", () => {
 
   it("is empty on the built-in looks, which have no Gallery behind them", async () => {
     expect(await builtinRepository.publicPictures([CODE])).toEqual({});
+  });
+});
+
+describe("the picture a code carried", () => {
+  const SMALL = SHOT.replace(".avif", "-small.avif");
+  const THUMB = SHOT.replace(".avif", "-thumb.avif");
+  const stored = () => Response.json({ Key: "showcase/x", Id: "x" });
+  const refused = (message: string) => Response.json({ statusCode: "403", error: "Unauthorized", message }, { status: 400 });
+  const jpeg = () => sharp({ create: { width: 64, height: 80, channels: 3, background: "#403020" } }).jpeg().toBuffer();
+
+  it("is stored as the site's own three copies, in the account's folder", async () => {
+    user = { id: row.author_id };
+    reply = stored;
+    const result = await repo.uploadScreenshot(await jpeg());
+    if (!result.ok) throw new Error(result.error);
+    expect(result.value).toMatch(new RegExp(`^${row.author_id}/[0-9a-f-]{36}\\.avif$`));
+    expect(requests.map((r) => r.pathname)).toEqual([
+      `/storage/v1/object/showcase/${result.value.replace(".avif", "-thumb.avif")}`,
+      `/storage/v1/object/showcase/${result.value.replace(".avif", "-small.avif")}`,
+      `/storage/v1/object/showcase/${result.value}`,
+    ]);
+  });
+
+  it("is never stored as it was sent: what is written is the site's own encoding of it", async () => {
+    user = { id: row.author_id };
+    const sent = await jpeg();
+    const written: Buffer[] = [];
+    reply = (_url, init) => {
+      written.push(Buffer.from(init?.body as ArrayBuffer));
+      return stored();
+    };
+    expect((await repo.uploadScreenshot(sent)).ok).toBe(true);
+    expect(written).toHaveLength(3);
+    for (const file of written) {
+      expect(file.equals(sent)).toBe(false);
+      expect(file.subarray(4, 12).toString("latin1")).toBe("ftypavif");
+    }
+  });
+
+  it("needs a session, and does no work without one", async () => {
+    expect(await repo.uploadScreenshot(await jpeg())).toEqual({ ok: false, error: "Sign in to save loadouts." });
+    expect(requests).toHaveLength(0);
+  });
+
+  it("says so when the bytes are not an image", async () => {
+    user = { id: row.author_id };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await repo.uploadScreenshot(Buffer.from("not an image"))).toEqual({ ok: false, error: "That code's picture could not be read." });
+    expect(requests).toHaveLength(0);
+  });
+
+  it("explains the limit when the database refuses another, and leaves no smaller copy behind", async () => {
+    user = { id: row.author_id };
+    let uploads = 0;
+    reply = (url) => {
+      if (!url.pathname.includes(row.author_id)) return Response.json([]);
+      return ++uploads <= 2 ? stored() : refused("new row violates row-level security policy");
+    };
+    expect(await repo.uploadScreenshot(await jpeg())).toEqual({
+      ok: false,
+      error: "You have 60 pictures stored. Delete a look to free some up.",
+    });
+    expect(removed).toHaveLength(2);
+    expect(removed[0]).toMatch(/-thumb\.avif$/);
+    expect(removed[1]).toMatch(/-small\.avif$/);
+  });
+
+  it("is removed with its smaller copies, and only by a stored picture's name", async () => {
+    user = { id: row.author_id };
+    expect(await repo.removeScreenshot(SHOT)).toEqual({ ok: true, value: SHOT });
+    expect(removed).toEqual([SHOT, THUMB, SMALL]);
+    expect((await repo.removeScreenshot("../elsewhere.avif")).ok).toBe(false);
+    expect(removed).toHaveLength(3);
+  });
+
+  it("is put on one of the account's sets by the database's own check", async () => {
+    const SET_ID = "11111111-1111-4111-8111-111111111111";
+    let asked: unknown = null;
+    reply = (_url, init) => {
+      asked = JSON.parse(String(init?.body));
+      return Response.json(true);
+    };
+    expect(await repo.setGameSetPicture(SET_ID, SHOT)).toEqual({ ok: true, value: SHOT });
+    expect(requests[0].pathname).toBe("/rest/v1/rpc/game_set_picture");
+    expect(asked).toEqual({ p_set: SET_ID, p_path: SHOT });
+  });
+
+  it("is not kept when the database refuses, or does not have the function yet", async () => {
+    const SET_ID = "11111111-1111-4111-8111-111111111111";
+    const no = { ok: false, error: "That picture could not be kept with the loadout." };
+    reply = () => Response.json(false);
+    expect(await repo.setGameSetPicture(SET_ID, SHOT)).toEqual(no);
+    reply = () => Response.json({ code: "PGRST202", message: "Could not find the function" }, { status: 404 });
+    expect(await repo.setGameSetPicture(SET_ID, SHOT)).toEqual(no);
+    requests.length = 0;
+    expect(await repo.setGameSetPicture("not-a-set", SHOT)).toEqual(no);
+    expect(await repo.setGameSetPicture(SET_ID, "https://elsewhere.example/a.avif")).toEqual(no);
+    expect(requests).toHaveLength(0);
   });
 });

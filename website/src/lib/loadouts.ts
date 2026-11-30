@@ -43,22 +43,29 @@ export function titleFor(name: string): string {
 }
 
 /**
- * A loadout as the look it is published as: titled with its name unless another title is
- * given, with its one picture, the class of the character that saved it, the armor its code
- * wears, and the race the look changes to, else the character's.
+ * A look as it is published, without its picture: titled with its name unless another title
+ * is given, with the class of the character that saved it, the armor its code wears, and
+ * the race the look changes to, else the character's.
  */
-export function setAsLook(set: GameSet, title?: string): SubmitOutfit {
-  const decoded = decodeOutfit(set.code);
+export function lookOf(
+  from: Pick<GameSet, "name" | "code" | "className" | "race">,
+  title?: string,
+): Omit<SubmitOutfit, "gallery"> {
+  const decoded = decodeOutfit(from.code);
   const resolved = decoded.ok ? resolveOutfit(decoded.outfit) : null;
-  const picture = newestPicture(set);
   return {
-    title: titleFor(title?.trim() ? title : set.name),
-    code: set.code,
-    className: set.className ?? undefined,
+    title: titleFor(title?.trim() ? title : from.name),
+    code: from.code,
+    className: from.className ?? undefined,
     armor: resolved?.armor ?? undefined,
-    race: resolved?.raceKey ?? set.race ?? undefined,
-    gallery: picture ? [picture] : [],
+    race: resolved?.raceKey ?? from.race ?? undefined,
   };
+}
+
+/** A saved loadout as the look it is published as, with the one picture its game took. */
+export function setAsLook(set: GameSet, title?: string): SubmitOutfit {
+  const picture = newestPicture(set);
+  return { ...lookOf(set, title), gallery: picture ? [picture] : [] };
 }
 
 /** An account's own looks by the look they hold. Of two holding the same one, a public look wins. */

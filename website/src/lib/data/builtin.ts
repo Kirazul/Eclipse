@@ -217,6 +217,12 @@ export const builtinRepository: Repository = {
   async dismissCommentReports() {
     return { ok: false, error: NOT_LIVE };
   },
+  async uploadScreenshot() {
+    return { ok: false, error: NOT_LIVE };
+  },
+  async removeScreenshot() {
+    return { ok: false, error: NOT_LIVE };
+  },
   async deleteOutfit() {
     return { ok: false, error: NOT_LIVE };
   },
@@ -251,6 +257,9 @@ export const builtinRepository: Repository = {
     return { ok: false, error: NOT_LIVE };
   },
   async removeGameSet() {
+    return { ok: false, error: NOT_LIVE };
+  },
+  async setGameSetPicture() {
     return { ok: false, error: NOT_LIVE };
   },
   async removeSetPicture() {

@@ -263,6 +263,13 @@ export interface Repository {
   listCommentReports(): Promise<ReportedComment[]>;
   /** Moderators only: keeps a reported comment and marks its reports so far as read. */
   dismissCommentReports(id: string): Promise<WriteResult<string>>;
+  /**
+   * Compresses and stores the picture a loadout code carried, in the signed-in account's
+   * folder, and returns its storage path. The bytes are never stored as they were sent.
+   */
+  uploadScreenshot(image: Buffer): Promise<WriteResult<string>>;
+  /** Removes a stored picture nothing shows: the one just uploaded, when what it was for did not happen. */
+  removeScreenshot(path: string): Promise<WriteResult<string>>;
   /** Removes a look and its screenshots: the author's own, or any for a moderator. */
   deleteOutfit(id: string): Promise<WriteResult<string>>;
   /** The author's own look, hidden from everyone else or shown again. Returns the new state. */
@@ -284,6 +291,11 @@ export interface Repository {
   /** Files a look with the player's sets, where their next sync picks it up. */
   sendToGame(title: string, code: string): Promise<WriteResult<{ name: string; linked: boolean }>>;
   removeGameSet(id: string): Promise<WriteResult<string>>;
+  /**
+   * Makes an uploaded picture the picture of one of the account's own sets, as one its
+   * game sent would be. Refused on a database without the set_picture_from_code migration.
+   */
+  setGameSetPicture(setId: string, path: string): Promise<WriteResult<string>>;
   /** Takes one of the game's pictures off a set and removes its file. */
   removeSetPicture(setId: string, path: string): Promise<WriteResult<string>>;
   /** Removes the files of pictures no set or look shows any more: the owner's own. */

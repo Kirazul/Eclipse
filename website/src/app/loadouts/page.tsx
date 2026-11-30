@@ -117,7 +117,7 @@ function LoadoutCard({ set, state, now }: { set: GameSet; state: LoadoutState; n
         <div className="flex flex-wrap items-center justify-between gap-2">
           <LoadoutVisibility setId={set.id} name={set.name} isPublic={state.isPublic} canBePublic={state.canBePublic} />
           <div className="flex items-center gap-1">
-            <CopyButton code={set.code} variant="outline" className="min-w-0" />
+            <CopyButton code={set.code} variant="outline" className="min-w-0" picture={state.picture ?? undefined} />
             <RemoveGameSet id={set.id} name={set.name} />
           </div>
         </div>

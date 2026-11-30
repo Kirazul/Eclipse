@@ -5,11 +5,12 @@ import {
 import { hashSecret, newLinkCode } from "@/lib/game-sync/secrets";
 import { CODE_MAX, COMMENTS_PER_PAGE } from "@/lib/limits";
 import { cleanSetName } from "@/lib/game-sync/wire";
-import { SCREENSHOT_BUCKET, screenshotFiles, screenshotUrl, UPLOAD_PATH } from "@/lib/screenshots";
+import { SCREENSHOT_BUCKET, screenshotFiles, screenshotUrl, smallOf, thumbOf, UPLOAD_PATH } from "@/lib/screenshots";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { compressScreenshot, SCREENSHOT_EXTENSION, SCREENSHOT_TYPE } from "./compress";
 import type {
   CommentReportReason, CreatorEntry, FilterValues, GameLink, GameSet, LookComment, OutfitFilters, OutfitList, OutfitPost, ReportReason,
-  Repository,
+  Repository, WriteResult,
 } from "./types";
 import { PUBLISHING_LIMIT_ERROR } from "./types";
 
@@ -165,6 +166,14 @@ const UNIQUE_VIOLATION = "23505";
 // A comment on a look deleted while it was being written.
 const FOREIGN_KEY_VIOLATION = "23503";
 
+// Storage reports a refused upload by message. Past the folder check, which the
+// site's own path always passes, the policy's only reason to refuse is the limit.
+const uploadError = (message: string): WriteResult<string> => ({
+  ok: false,
+  error: message.includes("row-level security")
+    ? "You have 60 pictures stored. Delete a look to free some up."
+    : "That picture could not be stored. Try again.",
+});
 /** As many codes as an account may have sets (the game_sync migration): one question for all of them. */
 const PUBLIC_PICTURE_CODES = 300;
 const SEARCH_INDEX_SIZE = 200;
@@ -559,6 +568,42 @@ export const supabaseRepository: Repository = {
     if (error) return { ok: false, error: "Those reports could not be dismissed. Try again." };
     return { ok: true, value: id };
   },
+  async uploadScreenshot(image) {
+    const db = await createServerSupabase();
+    const { data: auth } = await db.auth.getUser();
+    if (!auth.user) return { ok: false, error: "Sign in to save loadouts." };
+    const compressed = await compressScreenshot(image);
+    if (!compressed) return { ok: false, error: "That code's picture could not be read." };
+    // The first folder is the owner: the bucket's RLS policy checks exactly this.
+    const path = `${auth.user.id}/${crypto.randomUUID()}.${SCREENSHOT_EXTENSION}`;
+    const files = db.storage.from(SCREENSHOT_BUCKET);
+    // Keeps Storage's one-hour cache. The Free plan cannot purge the CDN, so a longer
+    // one would keep serving an image a moderator had deleted.
+    const store = (to: string, body: Buffer) => files.upload(to, body, { contentType: SCREENSHOT_TYPE });
+    // The smaller copies first: a post can only name the full file, so a failure here
+    // can never leave a post pointing at half a picture.
+    const written: string[] = [];
+    for (const [to, body] of [
+      [thumbOf(path), compressed.thumb],
+      [smallOf(path), compressed.small],
+      [path, compressed.full],
+    ] as const) {
+      const stored = await store(to, body);
+      if (stored.error) {
+        if (written.length) await files.remove(written);
+        return uploadError(stored.error.message);
+      }
+      written.push(to);
+    }
+    return { ok: true, value: path };
+  },
+  async removeScreenshot(path) {
+    if (!UPLOAD_PATH.test(path)) return { ok: false, error: "That picture could not be removed." };
+    const db = await createServerSupabase();
+    const { error } = await db.storage.from(SCREENSHOT_BUCKET).remove(screenshotFiles(path));
+    if (error) return { ok: false, error: "That picture could not be removed." };
+    return { ok: true, value: path };
+  },
   async deleteOutfit(id) {
     if (!UUID.test(id)) return { ok: false, error: "That look cannot be deleted." };
     const db = await createServerSupabase();
@@ -695,6 +740,15 @@ export const supabaseRepository: Repository = {
     if (error) return { ok: false, error: "That set could not be removed. Try again." };
     await supabaseRepository.clearOrphanPictures();
     return { ok: true, value: id };
+  },
+  async setGameSetPicture(setId, path) {
+    const refused = { ok: false as const, error: "That picture could not be kept with the loadout." };
+    if (!UUID.test(setId) || !UPLOAD_PATH.test(path)) return refused;
+    const db = await createServerSupabase();
+    const { data, error } = await db.rpc("game_set_picture", { p_set: setId, p_path: path });
+    // False is the database's refusal; an error is also a database without the function yet.
+    if (error || data !== true) return refused;
+    return { ok: true, value: path };
   },
   async removeSetPicture(setId, path) {
     if (!UUID.test(setId)) return { ok: false, error: "That picture could not be removed." };
