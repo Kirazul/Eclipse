@@ -845,7 +845,7 @@
     "public": "Public",
     "nowPublic": "{name} is in the Community Gallery",
     "nowPrivate": "Only you can see {name} now",
-    "noPicture": "Its own picture arrives from your game by itself, once the game is open. Then it can be public.",
+    "noPicture": "No picture yet, so it cannot be public. Share it from the game and import that code: its picture comes with it.",
     "publicPage": "Your public looks"
   },
   "gameSync": {
@@ -886,7 +886,7 @@
     "name": "Name",
     "thisLoadout": "this loadout",
     "pictureAlt": "A picture of {name}",
-    "noPicture": "Its own picture arrives from your game by itself, once the game is open. Then it can be public.",
+    "noPicture": "This code carries no picture, so it cannot be public yet. Share the loadout from the game to get a code with its picture.",
     "add": "Add to my loadouts",
     "save": "Save",
     "signInFirst": "Sign in to keep it with your loadouts.",

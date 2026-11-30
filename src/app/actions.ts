@@ -18,9 +18,10 @@ import { CODE_MAX } from "@/lib/limits";
 import { announceLook } from "@/lib/look-feed";
 import { alertCommentReport, alertModerators } from "@/lib/moderation-alert";
 import {
-  newestPicture, OWN_LOOKS, SET_NOT_READY, setAsLook, setOfCode, stateOfCode, type LoadoutState, type Published,
+  lookOf, newestPicture, OWN_LOOKS, SET_NOT_READY, setAsLook, setOfCode, stateOfCode, type LoadoutState, type Published,
 } from "@/lib/loadouts";
 import { cleanSetName } from "@/lib/game-sync/wire";
+import { asPicture, MAX_PICTURE_BYTES } from "@/lib/codec/picture";
 import { visitorOf } from "@/lib/visitor";
 import { errorIn } from "@/i18n/errors";
 import { isLocale } from "@/i18n/locales";
@@ -107,58 +108,115 @@ const saveLoadoutSchema = z.object({
   isPublic: z.boolean(),
   remixedFrom: z.uuid().optional(),
 });
+type SaveLoadout = z.input<typeof saveLoadoutSchema>;
 
 export type SavedLoadout = { added: boolean; isPublic: boolean; lookId: string | null };
+type Saved = { ok: true; value: SavedLoadout } | { ok: false; error: string; existing?: string };
 
 /**
  * The one thing a player does with a loadout here: keep it, private or public. A look the
  * account has not saved is filed with its loadouts, where its game picks it up. Public
- * publishes it with the picture its game took, or shows the account's look with that code
- * again; private hides that look. Nothing is published twice.
+ * publishes it with its picture, or shows the account's look with that code again; private
+ * hides that look. Nothing is published twice.
  */
-export async function saveLoadout(input: z.input<typeof saveLoadoutSchema>): Promise<
-  { ok: true; value: SavedLoadout } | { ok: false; error: string; existing?: string }
-> {
+export async function saveLoadout(input: SaveLoadout): Promise<Saved> {
+  return said(keep(input, null));
+}
+
+/**
+ * The same, for a code that carried its picture (ECA1:...~P1:...). The browser splits the
+ * pasted text and sends the look as the code and the picture's bytes beside it. Bytes that
+ * are not a picture a code may carry are left out, and the loadout is kept without them.
+ */
+export async function saveLoadoutPictured(form: FormData): Promise<Saved> {
+  const text = (key: string) => {
+    const value = form.get(key);
+    return typeof value === "string" && value ? value : undefined;
+  };
+  const file = form.get("picture");
+  let picture: Buffer | null = null;
+  // The size is the file's own word; asPicture measures the bytes again.
+  if (file instanceof Blob && file.size > 0 && file.size <= MAX_PICTURE_BYTES) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (asPicture(bytes)) picture = Buffer.from(bytes);
+  }
+  return said(keep({
+    setId: text("setId"),
+    code: text("code"),
+    name: text("name"),
+    isPublic: form.get("isPublic") === "true",
+    remixedFrom: text("remixedFrom"),
+  }, picture));
+}
+
+/** `carried` is the picture the pasted code held: the loadout's picture when it has none of its own. */
+async function keep(input: SaveLoadout, carried: Buffer | null): Promise<Saved> {
   const parsed = saveLoadoutSchema.safeParse(input);
-  if (!parsed.success) return said({ ok: false as const, error: parsed.error.issues[0].message });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const { setId, name, isPublic, remixedFrom } = parsed.data;
   const account = await repository.getAccount();
-  if (!account) return said({ ok: false as const, error: "Sign in to save loadouts." });
+  if (!account) return { ok: false, error: "Sign in to save loadouts." };
 
-  const [sets, mine] = await Promise.all([
-    repository.listGameSets(),
-    repository.listOutfits({ sort: "newest", authorId: account.id, pageSize: OWN_LOOKS, includePrivate: true }),
-  ]);
+  const own = () => repository.listOutfits({ sort: "newest", authorId: account.id, pageSize: OWN_LOOKS, includePrivate: true });
+  const [sets, mine] = await Promise.all([repository.listGameSets(), own()]);
   const chosen = setId ? sets.find((s) => s.id === setId) : undefined;
-  if (setId && !chosen) return said({ ok: false as const, error: SET_NOT_READY });
+  if (setId && !chosen) return { ok: false, error: SET_NOT_READY };
   const code = chosen?.code ?? parsed.data.code;
-  if (!code) return said({ ok: false as const, error: "Paste a loadout code first." });
+  if (!code) return { ok: false, error: "Paste a loadout code first." };
   const state = stateOfCode(code, chosen ? [chosen] : sets, mine.posts);
-  if (isPublic && !state.canBePublic) return said({ ok: false as const, error: SET_NOT_READY });
+  // The game's own picture of the loadout, or the look the account already has, comes
+  // before the one a code carried: the game's is the larger.
+  const picture = state.canBePublic ? null : carried;
+  if (isPublic && !state.canBePublic && !picture) return { ok: false, error: SET_NOT_READY };
 
+  let set = chosen ?? sets.find((s) => s.id === state.setId) ?? null;
   let added = false;
-  if (!state.setId) {
-    if (!name?.trim()) return said({ ok: false as const, error: "Give the loadout a name." });
+  if (!set) {
+    if (!name?.trim()) return { ok: false, error: "Give the loadout a name." };
     const sent = await repository.sendToGame(cleanSetName(name), code);
-    if (!sent.ok) return said(sent);
+    if (!sent.ok) return sent;
     added = true;
+    // Read back only when there is a picture to put on it.
+    if (picture && !isPublic) set = setOfCode(code, await repository.listGameSets());
   }
 
   let lookId = state.lookId;
   if (isPublic && lookId === null) {
-    const set = chosen ?? sets.find((s) => s.id === state.setId);
-    if (!set || !newestPicture(set)) return said({ ok: false as const, error: SET_NOT_READY });
-    const look = setAsLook(set, name);
+    const ownPicture = set && newestPicture(set);
+    let look: SubmitOutfit;
+    let stored: string | null = null;
+    if (set && ownPicture) {
+      look = setAsLook(set, name);
+    } else if (picture) {
+      const up = await repository.uploadScreenshot(picture);
+      if (!up.ok) return up;
+      stored = up.value;
+      look = { ...lookOf(set ?? { name: name ?? "", code, className: null, race: null }, name), gallery: [stored] };
+    } else {
+      return { ok: false, error: SET_NOT_READY };
+    }
     const r = await publish({ ...look, remixedFrom });
-    if (!r.ok) return said(r);
+    if (!r.ok) {
+      // Nothing shows the picture just stored.
+      if (stored) await repository.removeScreenshot(stored);
+      return r;
+    }
     lookId = r.id;
     // Pictures the game sent before a set kept only its newest: the look took that one.
-    for (const path of set.gallery) {
-      if (!look.gallery.includes(path)) await repository.removeSetPicture(set.id, path);
+    for (const path of set?.gallery ?? []) {
+      if (!look.gallery.includes(path)) await repository.removeSetPicture(set!.id, path);
     }
   } else if (lookId !== null && isPublic !== state.isPublic) {
     const r = await showOrHide(lookId, !isPublic);
-    if (!r.ok) return said(r);
+    if (!r.ok) return r;
+  } else if (!isPublic && picture && set) {
+    // Kept private with the picture its code carried: the picture goes on the set, as one
+    // its game sent would. A database that cannot do that yet keeps the loadout without it.
+    const up = await repository.uploadScreenshot(picture);
+    if (up.ok) {
+      const kept = await repository.setGameSetPicture(set.id, up.value);
+      if (!kept.ok) await repository.removeScreenshot(up.value);
+    }
   }
   revalidatePath("/loadouts");
   return { ok: true, value: { added, isPublic, lookId: isPublic ? lookId : null } };
