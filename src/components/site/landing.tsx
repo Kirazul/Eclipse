@@ -29,7 +29,7 @@ async function DiscordMembers() {
 /** The newest DLL on its own, from the Kirazul/Eclipse releases, with its version once GitHub says. */
 function DllLink({ href = dllUrl, version }: { href?: string; version?: string }) {
   return (
-    <a className="btn btn--ghost" href={href} rel="noopener">
+    <a className="btn btn--ghost" href={href} rel="noopener" data-download>
       <Icon id="i-download" /><span>dinput8.dll</span>
       {version && <span className="btn__count">v{version}</span>}
     </a>
@@ -50,7 +50,7 @@ async function EarlierDlls() {
     <p className="fine">
       {t("dllEarlier")}{" "}
       {earlier.map((r, i) => (
-        <Fragment key={r.version}>{i > 0 && ", "}<a href={r.url} rel="noopener">v{r.version}</a></Fragment>
+        <Fragment key={r.version}>{i > 0 && ", "}<a href={r.url} rel="noopener" data-download>v{r.version}</a></Fragment>
       ))}
       {" "}&middot;{" "}
       <a href={releasesUrl} target="_blank" rel="noopener">{t("dllAll")}</a>
@@ -127,7 +127,7 @@ export function Download() {
             <h2>{t("downloadTitle")}</h2>
             <p>{t("downloadLead")}</p>
             <div className="download__btns">
-              <a className="btn btn--primary" href={downloadUrl} target="_blank" rel="noopener">
+              <a className="btn btn--primary" href={downloadUrl} target="_blank" rel="noopener" data-download>
                 <Icon id="i-download" /><span>{t("downloadZip")}</span>
               </a>
               <Suspense fallback={<DllLink />}><DllButton /></Suspense>
