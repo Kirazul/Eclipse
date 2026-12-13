@@ -4,13 +4,13 @@ import { useTranslations } from "next-intl";
 import { term } from "@/i18n/terms";
 import { useStore } from "@nanostores/react";
 import { $customization, $look, $manifest } from "@eclipse/engine/stores";
-import { ImageDown } from "lucide-react";
+import { Box, ImageDown } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ColourSwatches } from "@/components/colour-swatches";
 import { CopyButton } from "@/components/copy-button";
 import { ItemRing } from "@/components/item-icon";
-import { ModelStage } from "@/components/model-stage";
 import { SetPicker } from "@/components/set-picker";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -26,6 +26,21 @@ import { cn } from "@/lib/utils";
 import { bodyOf } from "@/lib/viewer/figure";
 import { $engine } from "@/lib/viewer/state";
 import { backdropFor, qualityColour } from "@/lib/wow-assets";
+
+/** Set once a visitor has asked for the figure, so their later visits start it at once. */
+const FIGURE_KEY = "eclipse.dressing-figure";
+
+function LoadingFigure() {
+  const t = useTranslations("shots");
+  return <div className="aspect-[3/4] w-full animate-pulse rounded-md bg-surface/60" role="status" aria-label={t("loading3d")} />;
+}
+
+// The figure's engine holds a phone's main thread for seconds while it compiles, and loading
+// it later on idle saved nothing, so it loads only once asked for (as on a look's page).
+const ModelStage = dynamic(() => import("@/components/model-stage").then((m) => m.ModelStage), {
+  ssr: false,
+  loading: () => <LoadingFigure />,
+});
 
 const LEFT = VISIBLE_SLOTS.slice(0, 7);
 const RIGHT = VISIBLE_SLOTS.slice(7);
@@ -94,6 +109,8 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
   canPublish?: boolean;
 }) {
   const [rack, setRack] = useState<Rack>(start?.pieces ?? {});
+  // A look opened from the Gallery came to be seen, so its figure starts at once.
+  const [figure, setFigure] = useState(start !== null);
   const [active, setActive] = useState<number>(VISIBLE_SLOTS[0]);
   const t = useTranslations("dressing");
   const tw = useTranslations();
@@ -144,6 +161,22 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
     setGender(next.gender);
   };
 
+  // Anyone who asked for the figure before gets it without asking again.
+  useEffect(() => {
+    if (localStorage.getItem(FIGURE_KEY)) setFigure(true);
+  }, []);
+
+  /** Starts the figure: from its button, or from dressing the rack, which is asking to see it. */
+  const showFigure = () => {
+    if (figure) return;
+    setFigure(true);
+    localStorage.setItem(FIGURE_KEY, "1");
+  };
+  const dress = (next: (r: Rack) => Rack) => {
+    setRack(next);
+    showFigure();
+  };
+
   useEffect(() => {
     const controller = new AbortController();
     const handle = setTimeout(async () => {
@@ -170,8 +203,8 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
     // The search sits below the slots, off screen from the upper ones on a phone.
     search.current?.scrollIntoView({ block: "nearest" });
   };
-  const wear = (piece: ItemHit | null) => setRack((r) => ({ ...r, [active]: piece }));
-  const clear = () => setRack((r) => {
+  const wear = (piece: ItemHit | null) => dress((r) => ({ ...r, [active]: piece }));
+  const clear = () => dress((r) => {
     const next = { ...r };
     delete next[active];
     return next;
@@ -192,6 +225,7 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
           {LEFT.map((slot) => <Piece key={slot} slot={slot} rack={rack} side="left" active={slot === active} onChoose={choose} />)}
         </ul>
         <div className="studio__stage">
+          {figure ? (
           <ModelStage pieces={worn} wearer={race === OWN_RACE ? null : { race, gender, line: body === startBody ? startLine : undefined }}>
             <ClipPicker />
             <button
@@ -205,6 +239,17 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
               <ImageDown className="size-4" aria-hidden />
             </button>
           </ModelStage>
+          ) : (
+            <div className="grid aspect-[3/4] w-full place-items-center rounded-md p-4">
+              <div className="flex flex-col items-center gap-2 text-center">
+                <button type="button" className="pill bg-surface/90 px-3" onClick={showFigure}>
+                  <Box className="size-4" aria-hidden />
+                  {tw("shots.show3d")}
+                </button>
+                <p className="max-w-56 text-xs text-ink-dim">{t("figureHint")}</p>
+              </div>
+            </div>
+          )}
         </div>
         <ul className="flex flex-col gap-1.5">
           {RIGHT.map((slot) => <Piece key={slot} slot={slot} rack={rack} side="right" active={slot === active} onChoose={choose} />)}
@@ -218,7 +263,7 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
         </TabsList>
         {/* Mounted only while open, so the page opens without asking for any set. */}
         <TabsContent value="sets">
-          <SetPicker setCount={setCount} onWear={(set) => setRack((r) => wearSet(r, set.pieces))} />
+          <SetPicker setCount={setCount} onWear={(set) => dress((r) => wearSet(r, set.pieces))} />
         </TabsContent>
         <TabsContent value="appearance" className="rounded-md border border-line bg-surface/85 p-3">
           {race === OWN_RACE
@@ -264,7 +309,7 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
         </TabsContent>
       </Tabs>
       <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3">
-        <Select value={race} onValueChange={setRace}>
+        <Select value={race} onValueChange={(value) => { setRace(value); showFigure(); }}>
           <SelectTrigger size="sm" aria-label={t("race")} className="min-w-44 rounded-full bg-surface">
             <SelectValue />
           </SelectTrigger>
@@ -276,7 +321,7 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
         {race !== OWN_RACE && (
           <div className="flex gap-1.5" role="group" aria-label={t("sex")}>
             {SEXES.map((label, value) => (
-              <button key={label} type="button" aria-pressed={gender === value} onClick={() => setGender(value)} className="pill">
+              <button key={label} type="button" aria-pressed={gender === value} onClick={() => { setGender(value); showFigure(); }} className="pill">
                 {capitalise(term(tw, "sex", label))}
               </button>
             ))}
