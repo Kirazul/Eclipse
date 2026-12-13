@@ -77,8 +77,15 @@ describe("the dressing room page", () => {
     expect(html).toMatch(/without HD models or the race pack/i);
   });
 
-  it("does not make the page wait for the character", () => {
-    expect(html).toContain("Dressing the character");
+  // The figure's engine holds a phone's main thread for seconds while it compiles, so a
+  // bare visit gets the rack at once and the figure only once asked for.
+  it("does not make the page wait for the character: the 3D figure starts once asked for", () => {
+    expect(html).toContain("Show 3D preview");
+    expect(html).not.toContain("<canvas");
+  });
+
+  it("starts the character at once for a look opened from the Gallery", async () => {
+    expect(await render("shared")).not.toContain("Show 3D preview");
   });
 
   // Rings and scenes are CC BY-NC-SA: the credit goes wherever they appear.

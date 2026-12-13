@@ -2,25 +2,23 @@
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { SupportLinks } from "@/components/site/support-links";
 import { WalletPicker } from "@/components/site/wallets";
 
 const OPEN_EVENT = "eclipse:support";
 const SEEN_KEY = "eclipse.support-seen";
-const OPEN_DELAY_MS = 1400;
 
 export const openSupportDialog = () => window.dispatchEvent(new Event(OPEN_EVENT));
 
 /**
  * The official page opens this on every load. Here it opens by itself once per
- * browser, and the footer's Donate brings it back for anyone who wants it.
+ * browser, right after the visitor's first download (a link marked data-download),
+ * so a first visit sees the page before any ask. The footer's Donate brings it back.
  */
 export function SupportDialog() {
   const t = useTranslations("support");
   const ref = useRef<HTMLDialogElement>(null);
-  const pathname = usePathname();
 
   useEffect(() => {
     const dialog = ref.current!;
@@ -36,13 +34,16 @@ export function SupportDialog() {
   }, []);
 
   useEffect(() => {
-    if (pathname !== "/" || localStorage.getItem(SEEN_KEY)) return;
-    const timer = setTimeout(() => {
+    // The download itself goes ahead: the zip opens in a new tab, and the DLL is a file.
+    const thank = (e: MouseEvent) => {
+      if (!(e.target instanceof Element) || !e.target.closest("a[data-download]")) return;
+      if (localStorage.getItem(SEEN_KEY)) return;
       localStorage.setItem(SEEN_KEY, "1");
       window.dispatchEvent(new Event(OPEN_EVENT));
-    }, OPEN_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [pathname]);
+    };
+    document.addEventListener("click", thank);
+    return () => document.removeEventListener("click", thank);
+  }, []);
 
   function close() {
     const dialog = ref.current!;
