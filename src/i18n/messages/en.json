@@ -919,6 +919,7 @@
     "noSet": "No set by that name.",
     "setsFailed": "Could not load sets. Try again in a moment.",
     "chooseRace": "Choose a race below to change its face, hair and skin.",
+    "figureHint": "Or choose a piece, and a character puts it on.",
     "hideSlot": "Hide slot",
     "clear": "Clear",
     "searchSlot": "Search {slot} items",
