@@ -57,7 +57,7 @@ The limb appears twice: rising out of the hero, and setting into the footer. Now
 
 No pure white. Quality colours and slot art stay exactly as the game draws them.
 
-**Type:** Unbounded (Google, OFL, latin + Cyrillic, variable 200 to 900) for display, set light (300 to 400) with tracking from -0.02em (small) to -0.05em (mega), leading 0.92 to 1.05. Its wide, flat-sided letters echo the emblem's E. Onest (Google, OFL, latin + Cyrillic) for text and UI at 400/500/600, body 16 to 18 px, leading 1.55. Codes stay in the system mono. Self-hosted woff2 in `src/app/fonts`, latin and Cyrillic files as before.
+**Type:** Newsreader (display serif, 300 to 600) for headings, set at 400 with tracking from -0.01em (small) to -0.02em (hero), and Inter (latin + Cyrillic, variable) for text and UI, body 16 to 18 px, leading 1.55. Codes stay in the system mono. Self-hosted woff2 in `src/app/fonts`. Russian headings fall back to Georgia, since Newsreader has no Cyrillic. Changed on 2026-12-16: the redesign first used Unbounded and Onest, and seolyam found Unbounded too round and too loud, so the site went back to its earlier pair.
 
 Scale: mega clamp(2.6rem, 1rem + 6.2vw, 6.25rem); xl clamp(2rem, 1.2rem + 3vw, 3.75rem); l clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem); m 1.25rem; body 1rem to 1.0625rem; s 0.875rem; xs 0.75rem.
 

@@ -48,7 +48,7 @@
   /* The eclipse has passed this page by: the rim is down to embers. */
   box-shadow: 0 0 0 1px rgba(232, 144, 46, 0.4), 0 0 2.5rem -0.25rem rgba(232, 144, 46, 0.22);
 }
-.lost h1 { font: 300 clamp(1.9rem, 1.3rem + 1.8vw, 2.8rem)/1.05 var(--display); letter-spacing: -0.035em; }
+.lost h1 { font: 400 clamp(2.2rem, 1.5rem + 2vw, 3.2rem)/1.1 var(--display); letter-spacing: -0.02em; }
 .lost p { color: var(--ink-dim); max-width: 26rem; }
 
 /* Off the home page there is no hero to sit over: the bar takes its own room. */

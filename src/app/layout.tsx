@@ -17,40 +17,29 @@ import { linkedRolesConfigured } from "@/lib/linked-roles";
 import { supabaseConfigured, supabaseUrl } from "@/lib/supabase/config";
 import "./globals.css";
 
-// Onest for text and UI, Unbounded for display (DESIGN.md). Each has its Cyrillic
-// letters in a second file. That one comes first in its stack, but its unicode-range
-// limits it to Cyrillic, so an English page never downloads it. No fallback face:
-// the latin file, next in the stack, already has one. Font loader options must be
-// literals, so the range is written out twice.
-const onest = localFont({
-  src: "./fonts/onest-latin.woff2",
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
   weight: "100 900",
-  variable: "--font-onest",
+  variable: "--font-inter",
   display: "swap",
 });
-const onestCyrillic = localFont({
-  src: "./fonts/onest-cyrillic.woff2",
+// Inter's Cyrillic letters, for Russian. It comes first in --sans, but its
+// unicode-range limits it to Cyrillic, so an English page never downloads it. No
+// fallback face: Inter's own, next in the stack, already has one.
+const interCyrillic = localFont({
+  src: "./fonts/inter-cyrillic.woff2",
   weight: "100 900",
-  variable: "--font-onest-cyrillic",
+  variable: "--font-inter-cyrillic",
   display: "swap",
   preload: false,
   adjustFontFallback: false,
   declarations: [{ prop: "unicode-range", value: "U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116" }],
 });
-const unbounded = localFont({
-  src: "./fonts/unbounded-latin.woff2",
-  weight: "200 900",
-  variable: "--font-unbounded",
+const newsreader = localFont({
+  src: "./fonts/newsreader-display.woff2",
+  weight: "300 600",
+  variable: "--font-newsreader",
   display: "swap",
-});
-const unboundedCyrillic = localFont({
-  src: "./fonts/unbounded-cyrillic.woff2",
-  weight: "200 900",
-  variable: "--font-unbounded-cyrillic",
-  display: "swap",
-  preload: false,
-  adjustFontFallback: false,
-  declarations: [{ prop: "unicode-range", value: "U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116" }],
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -83,7 +72,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html
       lang={locale}
       data-scroll-behavior="smooth"
-      className={`dark ${onest.variable} ${onestCyrillic.variable} ${unbounded.variable} ${unboundedCyrillic.variable}`}
+      className={`dark ${inter.variable} ${interCyrillic.variable} ${newsreader.variable}`}
     >
       <body className="antialiased">
         {pictureHost && <link rel="preconnect" href={pictureHost} />}

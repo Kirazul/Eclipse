@@ -35,8 +35,8 @@
   --bad: #db5754; /* kRed */
   --info: #619eeb; /* kBlue */
 
-  --display: var(--font-unbounded-cyrillic), var(--font-unbounded), system-ui, sans-serif;
-  --sans: var(--font-onest-cyrillic), var(--font-onest), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  --sans: var(--font-inter-cyrillic), var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
 
   --ease: cubic-bezier(0.33, 1, 0.68, 1); /* small replies */
@@ -144,8 +144,8 @@
   h1,
   h2 {
     font-family: var(--display);
-    font-weight: 300;
-    letter-spacing: -0.03em;
+    font-weight: 400;
+    letter-spacing: -0.015em;
     text-wrap: balance;
   }
   h3 {

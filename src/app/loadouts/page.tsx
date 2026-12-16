@@ -102,7 +102,7 @@ function LoadoutCard({ set, state, now }: { set: GameSet; state: LoadoutState; n
           </span>
         )}
         <div className="min-w-0">
-          <h3 className="line-clamp-2 font-serif text-[1.05rem] leading-tight font-light tracking-[-0.03em]">{set.name}</h3>
+          <h3 className="line-clamp-2 font-serif text-lg leading-tight font-normal tracking-[-0.01em]">{set.name}</h3>
           <p className="text-xs text-ink-faint">{t("updated", { when: ago(set.updatedAt, now, locale) })}</p>
         </div>
         {pieces.length > 0 && (

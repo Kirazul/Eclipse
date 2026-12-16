@@ -13,7 +13,7 @@ import { wardrobeCache, wardrobeParsers } from "@/lib/search-params";
 export function HubTitle({ title, blurb, as: Tag = "h1" }: { title: string; blurb: string; as?: "h1" | "div" }) {
   return (
     <header className="section__head !mb-0">
-      <Tag style={{ font: "300 clamp(1.6rem, 1.1rem + 1.7vw, 2.5rem)/1.06 var(--display)", letterSpacing: "-0.035em", textWrap: "balance" }}>{title}</Tag>
+      <Tag style={{ font: "400 clamp(1.9rem, 1.3rem + 1.6vw, 2.75rem)/1.12 var(--display)", letterSpacing: "-0.015em", textWrap: "balance" }}>{title}</Tag>
       <p>{blurb}</p>
     </header>
   );
