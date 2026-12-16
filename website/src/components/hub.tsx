@@ -6,10 +6,14 @@ import { repository } from "@/lib/data";
 import { LOOKS_PER_PAGE } from "@/lib/domain";
 import { wardrobeCache, wardrobeParsers } from "@/lib/search-params";
 
-export function HubTitle({ title, blurb }: { title: string; blurb: string }) {
+/**
+ * A loading skeleton passes `as="div"`: its HTML streams in beside the page's own, and a
+ * page should send one <h1>.
+ */
+export function HubTitle({ title, blurb, as: Tag = "h1" }: { title: string; blurb: string; as?: "h1" | "div" }) {
   return (
     <header className="section__head !mb-0">
-      <h1 style={{ font: "400 clamp(1.9rem, 1.3rem + 1.6vw, 2.75rem)/1.12 var(--serif)" }}>{title}</h1>
+      <Tag style={{ font: "400 clamp(1.9rem, 1.3rem + 1.6vw, 2.75rem)/1.12 var(--display)", letterSpacing: "-0.015em", textWrap: "balance" }}>{title}</Tag>
       <p>{blurb}</p>
     </header>
   );
@@ -89,7 +93,7 @@ const EMPTY = "rounded-lg border border-dashed border-line p-10 text-center text
 export function NoLooks({ bookmarks = false }: { bookmarks?: boolean }) {
   const t = useTranslations("hub");
   const link = (href: string) => function Linked(chunks: React.ReactNode) {
-    return <Link href={href} className="text-amber underline underline-offset-2">{chunks}</Link>;
+    return <Link href={href} className="text-amber underline underline-offset-2 transition-[color,text-underline-offset] hover:text-ink hover:underline-offset-4">{chunks}</Link>;
   };
   if (bookmarks) return <p className={EMPTY}>{t.rich("noBookmarks", { gallery: link("/community-gallery") })}</p>;
   if (!repository.live) return <p className={EMPTY}>{t("noArmor")}</p>;

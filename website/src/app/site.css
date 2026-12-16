@@ -26,6 +26,24 @@
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ico { width: 1.1em; height: 1.1em; flex: none; fill: currentColor; }
 
+/* The umbra crossing the screen between pages (components/umbra-pass.tsx). */
+.umbra-pass {
+  position: fixed;
+  z-index: 60;
+  top: 50%;
+  left: 0;
+  width: 150vmax;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--void);
+  box-shadow: 0 0 0 1.5px rgba(247, 195, 74, 0.75), 0 0 3.5rem rgba(232, 144, 46, 0.35);
+  pointer-events: none;
+  translate: -100% -50%;
+  animation: umbra-pass 0.8s var(--ease-cross) forwards;
+}
+@keyframes umbra-pass { to { translate: 100vw -50%; } }
+@media (prefers-reduced-motion: reduce) { .umbra-pass { display: none; } }
+
 .skip {
   position: fixed; left: 1rem; top: -4rem; z-index: 100;
   padding: 0.6rem 0.9rem; border-radius: 0.6rem;
@@ -53,7 +71,7 @@
   transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease);
 }
 .bar.is-solid {
-  background: rgba(20, 20, 19, 0.84);
+  background: rgba(11, 10, 9, 0.84);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   backdrop-filter: blur(16px) saturate(140%);
   border-bottom-color: var(--line);
@@ -80,14 +98,37 @@
 .brand img { width: 1.75rem; height: 1.75rem; }
 .bar__nav { display: flex; gap: 0.25rem; }
 .bar__nav a {
+  position: relative;
   padding: 0.45rem 0.85rem;
   border-radius: 999px;
   font-size: 0.92rem;
   color: var(--ink-dim);
   transition: color 0.2s var(--ease), background-color 0.2s var(--ease);
 }
-.bar__nav a:hover { color: var(--ink); background: rgba(250, 249, 245, 0.06); }
+.bar__nav a:hover { color: var(--ink); background: rgba(244, 239, 230, 0.06); }
 .bar__nav a.is-active { color: var(--ink); }
+/* The moon sits under the current page and rises under a hovered one. */
+.bar__nav a::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 0.3rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--amber);
+  translate: -50% 0.3rem;
+  opacity: 0;
+  transition: translate 0.3s var(--ease), opacity 0.3s var(--ease);
+}
+.bar__nav a:hover::after,
+.bar__nav a.is-active::after { translate: -50% 0; opacity: 1; }
+.bar__nav a:not(.is-active):hover::after { opacity: 0.55; }
+.brand { transition: color 0.3s var(--ease); }
+.brand:hover { color: var(--amber); }
+/* A chosen tab, segment or slot still answers the pointer: its rim lights. */
+[role="tab"][aria-selected="true"]:hover,
+button[aria-pressed="true"]:hover { box-shadow: inset 0 0 0 1px rgba(232, 144, 46, 0.6) !important; color: var(--amber) !important; }
 .bar__actions { display: flex; align-items: center; gap: 0.5rem; justify-self: end; }
 .icon-btn {
   display: grid;
@@ -98,7 +139,7 @@
   color: var(--ink-dim);
   transition: color 0.2s var(--ease), background-color 0.2s var(--ease);
 }
-.icon-btn:hover { color: var(--ink); background: rgba(250, 249, 245, 0.07); }
+.icon-btn:hover { color: var(--ink); background: rgba(244, 239, 230, 0.07); }
 .icon-btn svg { width: 1.2rem; height: 1.2rem; }
 
 /* The language switch: the icon and the other language's code, EN or RU. */
@@ -115,7 +156,7 @@
   color: var(--ink-dim);
   transition: color 0.2s var(--ease), background-color 0.2s var(--ease);
 }
-.lang-btn:hover { color: var(--ink); background: rgba(250, 249, 245, 0.07); }
+.lang-btn:hover { color: var(--ink); background: rgba(244, 239, 230, 0.07); }
 .lang-btn:disabled { opacity: 0.6; }
 .lang-btn svg { width: 1.05rem; height: 1.05rem; }
 .foot__lang { display: inline-flex; align-items: center; gap: 0.35rem; }
@@ -143,14 +184,36 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: border-color 0.45s var(--ease-cross), color 0.45s var(--ease-cross);
 }
+/* Occlude (DESIGN.md): a disc slides in from the left and covers the fill, so the
+   label takes the colour the fill had. Wider than the pill, so it covers it whole. */
+.btn::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -10%;
+  top: 50%;
+  width: 120%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -101% -50%;
+  transition: translate 0.55s var(--ease-cross);
+}
+.btn:hover::before { translate: 0 -50%; }
+.btn:active { scale: 0.98; }
 .btn svg { width: 1.1rem; height: 1.1rem; }
 .btn--sm { height: 2.4rem; padding: 0 1.05rem; font-size: 0.88rem; }
-.btn--primary { background: var(--ink); color: var(--void); }
-.btn--primary:hover { background: #fff; }
+.btn--primary { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
+.btn--primary::before { background: var(--void); }
+.btn--primary:hover { color: var(--amber); }
 .btn--ghost { border-color: var(--line-strong); color: var(--ink); }
-.btn--ghost:hover { background: rgba(250, 249, 245, 0.06); border-color: rgba(250, 249, 245, 0.26); }
+.btn--ghost::before { background: var(--amber); }
+.btn--ghost:hover { color: var(--amber-ink); border-color: var(--amber); }
+.btn--ghost:hover .btn__count { color: inherit; border-color: rgba(26, 20, 5, 0.3); }
 .btn__count { padding-left: 0.6rem; border-left: 1px solid var(--line-strong); color: var(--ink-dim); font-weight: 400; }
 @media (max-width: 359px) { .btn__count { display: none; } }
 .linklike { padding: 0; border: 0; background: none; cursor: pointer; }
@@ -166,13 +229,14 @@
 
 .hero {
   --hh: max(100vh, 36rem);
+  --rise: clamp(3.25rem, 9vh, 6rem); /* the limb's cap, kept clear of the text */
   position: relative;
   isolation: isolate;
   height: var(--hh);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: calc(var(--bar-h) + clamp(1.25rem, 4.5vh, 3.5rem)) 0 clamp(1.5rem, 4.5vh, 3.25rem);
+  padding: calc(var(--bar-h) + clamp(1.25rem, 4.5vh, 3.5rem)) 0 calc(var(--rise) * 0.55);
   overflow: hidden;
 }
 @supports (height: 1svh) {
@@ -194,6 +258,15 @@
   overflow: hidden;
   background: #2a130c;
 }
+/* Leaving the hero, the art falls behind the page (DESIGN.md, the limb rises over it). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__bg { animation: art-drift linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
+    .limb { animation: limb-rise linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
+  }
+}
+@keyframes art-drift { to { translate: 0 22%; } }
+@keyframes limb-rise { to { translate: 0 calc(-1 * var(--sink)); } }
 .hero__plate {
   --cw: max(100vw, calc(var(--hh) * 1.77778));   /* the art, 16:9 */
   --ch: max(56.25vw, var(--hh));
@@ -338,12 +411,55 @@
   inset: 0;
   background:
     linear-gradient(180deg,
-      rgba(20, 20, 19, 0.7) 0%,
-      rgba(20, 20, 19, 0.5) 30%,
-      rgba(20, 20, 19, 0.46) 60%,
-      rgba(20, 20, 19, 0.78) 88%,
+      rgba(11, 10, 9, 0.7) 0%,
+      rgba(11, 10, 9, 0.5) 30%,
+      rgba(11, 10, 9, 0.46) 60%,
+      rgba(11, 10, 9, 0.78) 88%,
       var(--void) 100%);
 }
+
+/* The moon's limb (DESIGN.md, the signature). A disc far wider than the screen
+   whose top edge rises at the fold, rimmed in the emblem's corona. The box is only
+   the visible cap plus the glow, so turning the rim repaints a strip, not the disc.
+   Without scroll-driven animations it holds at the fold; with them, it rises over
+   the art as the hero leaves (the box hangs --sink below the hero, clipped). */
+.limb {
+  --R: max(150vw, 56rem);
+  --glow: 7rem;
+  --sink: 40vh;
+  --c: 50% calc(var(--glow) + var(--R));
+  position: absolute;
+  inset: auto 0 calc(-1 * var(--sink));
+  height: calc(var(--rise) + var(--glow) + var(--sink));
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(circle calc(var(--R) + var(--glow)) at var(--c),
+    var(--void) calc(var(--R) - 0.5px),
+    rgba(255, 176, 88, 0.42) var(--R),
+    rgba(232, 144, 46, 0.14) calc(var(--R) + 1.75rem),
+    rgba(210, 63, 176, 0.05) calc(var(--R) + 4rem),
+    transparent);
+}
+.limb::before,
+.limb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 0deg at var(--c),
+    var(--gold) 0deg, var(--ember) 9deg, var(--prominence) 18deg, var(--ember) 27deg, var(--gold) 36deg);
+}
+/* The rim: a 2px ring on the disc's edge. */
+.limb::before {
+  -webkit-mask-image: radial-gradient(circle calc(var(--R) + 3px) at var(--c), transparent calc(var(--R) - 1.5px), #000 calc(var(--R) - 0.5px), #000 calc(var(--R) + 0.5px), transparent calc(var(--R) + 2px));
+  mask-image: radial-gradient(circle calc(var(--R) + 3px) at var(--c), transparent calc(var(--R) - 1.5px), #000 calc(var(--R) - 0.5px), #000 calc(var(--R) + 0.5px), transparent calc(var(--R) + 2px));
+}
+/* Its light, coloured the same way, fading out over the art. */
+.limb::after {
+  opacity: 0.5;
+  -webkit-mask-image: radial-gradient(circle calc(var(--R) + 3rem) at var(--c), transparent calc(var(--R) - 1px), #000 var(--R), transparent calc(var(--R) + 3rem));
+  mask-image: radial-gradient(circle calc(var(--R) + 3rem) at var(--c), transparent calc(var(--R) - 1px), #000 var(--R), transparent calc(var(--R) + 3rem));
+}
+@media (max-width: 560px) { .limb { --glow: 3.5rem; } }
 
 .hero__text { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 /* A soft shade behind the words: they sit on the figure, the busiest part of the art. */
@@ -352,12 +468,14 @@
   position: absolute;
   inset: 12% -8%;
   z-index: -1;
-  background: radial-gradient(closest-side, rgba(20, 20, 19, 0.6), rgba(20, 20, 19, 0));
+  background: radial-gradient(closest-side, rgba(11, 10, 9, 0.6), rgba(11, 10, 9, 0));
   pointer-events: none;
 }
 .hero h1 {
-  font: 400 clamp(2.3rem, 1.2rem + 2.9vw, 3.9rem)/1.08 var(--serif);
-  letter-spacing: -0.02em;
+  max-width: 24ch;
+  font: 400 clamp(2.4rem, 1.1rem + 3.4vw, 4.4rem)/1.06 var(--display);
+  letter-spacing: -0.01em;
+  word-spacing: 0.04em;
   text-wrap: balance;
   text-shadow: 0 0.1rem 1.5rem rgba(0, 0, 0, 0.35);
 }
@@ -396,6 +514,7 @@
   align-items: center;
   gap: 0.15rem;
   min-height: 2.75rem;
+  min-width: 2.75rem;
   font-size: 0.82rem;
   color: var(--ink-faint);
   transition: color 0.2s var(--ease);
@@ -412,35 +531,46 @@
 .section__head--center { margin-left: auto; margin-right: auto; text-align: center; }
 .section__head h2,
 .download h2 {
-  font: 400 clamp(1.9rem, 1.3rem + 1.6vw, 2.75rem)/1.12 var(--serif);
+  font: 400 clamp(1.9rem, 1.3rem + 1.6vw, 2.75rem)/1.12 var(--display);
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
 .section__head p { margin-top: 0.9rem; font-size: 1.05rem; color: var(--ink-dim); text-wrap: pretty; }
 
-/* Features: plain text on a grid, each item under a hairline that carries a
-   short stroke of the emblem's gold or ember; hovering draws it across. */
-.features {
+/* Features: an index of rows in two columns, each name in the display face. A
+   linked name is a primary target: the moon slides in before it (occlude). */
+.index { columns: 2 24rem; column-gap: clamp(2rem, 6vw, 5.5rem); }
+.index li {
+  break-inside: avoid;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2.5rem 2rem;
+  grid-template-columns: minmax(8.5rem, 2fr) 3fr;
+  gap: 0.4rem 1.5rem;
+  padding: 1.15rem 0 1.25rem;
+  border-top: 1px solid var(--line);
 }
-.features article { position: relative; padding-top: 1.1rem; border-top: 1px solid var(--line); }
-.features article::before {
+.index h3 { font: 400 1.2rem/1.3 var(--display); letter-spacing: -0.01em; }
+.index p { font-size: 0.92rem; line-height: 1.55; color: var(--ink-dim); }
+.index a { position: relative; display: inline-block; color: var(--ink); transition: translate 0.4s var(--ease), color 0.4s var(--ease); }
+.index a::before {
   content: "";
   position: absolute;
-  left: 0;
-  top: -1px;
-  width: 2rem;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--c, var(--gold));
-  transition: width 0.5s var(--ease);
+  left: -0.95rem;
+  top: 50%;
+  width: 0.45rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0.6rem rgba(232, 144, 46, 0.6);
+  translate: -0.6rem -50%;
+  opacity: 0;
+  transition: translate 0.4s var(--ease), opacity 0.4s var(--ease);
 }
-.features article:hover::before { width: 100%; }
-.features article:nth-child(even) { --c: var(--ember); }
-.features h3 { font-size: 1rem; font-weight: 600; letter-spacing: -0.005em; }
-.features p { margin-top: 0.4rem; font-size: 0.92rem; line-height: 1.55; color: var(--ink-dim); }
+.index a::after { content: ""; position: absolute; inset: -0.6rem -0.4rem; }
+.index a:hover, .index a:focus-visible { translate: 0.95rem 0; color: var(--amber); }
+.index a:hover::before, .index a:focus-visible::before { translate: 0 -50%; opacity: 1; }
+@media (max-width: 560px) {
+  .index li { grid-template-columns: 1fr; }
+}
 
 /* Download: one panel. */
 .panel {
@@ -480,9 +610,10 @@
   border-radius: 50%;
   font-size: 0.82rem;
   font-weight: 600;
-  color: var(--ink);
-  background: var(--surface-raised);
-  border: 1px solid var(--line-strong);
+  color: var(--amber);
+  background: var(--void);
+  border: 1px solid var(--amber);
+  box-shadow: 0 0 0.9rem -0.1rem rgba(232, 144, 46, 0.5);
 }
 .steps h3 { font-size: 1rem; font-weight: 600; }
 .steps p { margin-top: 0.2rem; font-size: 0.93rem; color: var(--ink-dim); }
@@ -598,12 +729,26 @@ button.slink { width: 100%; font: inherit; color: inherit; text-align: start; cu
    Footer
    ========================================================================== */
 
-.foot { padding: 2.5rem 0 calc(2.5rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.foot { position: relative; isolation: isolate; overflow: hidden; padding: 0 0 calc(2.5rem + env(safe-area-inset-bottom)); }
+.limb--set { --sink: 0px; --rise: 0px; inset: 0 0 auto; z-index: -1; }
+.foot__mark {
+  padding-top: clamp(5rem, 9vw, 8rem);
+  font: 300 clamp(3.5rem, 15vw, 13.5rem)/0.86 var(--display);
+  letter-spacing: -0.03em;
+  text-align: center;
+  white-space: nowrap;
+  background: linear-gradient(180deg, rgba(244, 239, 230, 0.9), rgba(244, 239, 230, 0.06) 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  user-select: none;
+}
+.foot__inner { padding-top: 2rem; border-top: 1px solid var(--line); margin-top: clamp(1.5rem, 3vw, 2.5rem); }
 .foot__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
 .foot .brand { font-size: 0.95rem; }
 .foot .brand img { width: 1.5rem; height: 1.5rem; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; }
-.foot nav a, .foot nav button { font-size: 0.9rem; color: var(--ink-dim); transition: color 0.2s var(--ease); }
+.foot nav a, .foot nav button { display: inline-flex; align-items: center; min-height: 1.75rem; font-size: 0.9rem; color: var(--ink-dim); transition: color 0.2s var(--ease); }
 .foot nav a:hover, .foot nav button:hover { color: var(--ink); }
 .foot__legal { margin-top: 1.5rem; font-size: 0.8rem; color: var(--ink-faint); }
 
@@ -650,12 +795,10 @@ button.slink { width: 100%; font: inherit; color: inherit; text-align: start; cu
   html:has(.modal[open]) { overflow: hidden; }
 }
 
-/* Phones: the wallets become the same one-at-a-time picker as the dialog. */
-.wallets__pick { display: none; }
-@media (max-width: 700px) {
-  .wallets__cards { display: none; }
-  .wallets__pick { display: block; padding: 1.25rem; }
-}
+/* The wallets are one picker, one coin at a time, as in the dialog: four QR codes
+   side by side took a screen and a half. */
+.wallets__cards { display: none; }
+.wallets__pick { display: block; max-width: 30rem; margin: 0 auto; padding: 1.25rem; }
 
 @media (max-width: 560px) {
   .section { padding: 3.25rem 0; }
@@ -720,7 +863,7 @@ button.slink { width: 100%; font: inherit; color: inherit; text-align: start; cu
   transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease);
 }
 .copy svg { width: 1rem; height: 1rem; }
-.copy:hover { background: rgba(250, 249, 245, 0.06); }
+.copy:hover { background: rgba(244, 239, 230, 0.06); }
 .copy.is-done { color: var(--good); border-color: rgba(92, 184, 120, 0.4); }
 
 /* ==========================================================================
@@ -772,7 +915,7 @@ button.slink { width: 100%; font: inherit; color: inherit; text-align: start; cu
 
 .modal__head { text-align: center; margin-bottom: 1.5rem; }
 .modal__head img { width: 3.5rem; height: 3.5rem; margin: 0 auto 1rem; }
-.modal__head h2 { font: 400 2rem/1.1 var(--serif); letter-spacing: -0.015em; }
+.modal__head h2 { font: 400 2rem/1.1 var(--display); letter-spacing: -0.015em; }
 .modal__head p { max-width: 23rem; margin: 0.7rem auto 0; font-size: 0.95rem; color: var(--ink-dim); text-wrap: pretty; }
 
 .modal__links { display: grid; gap: 0.55rem; }

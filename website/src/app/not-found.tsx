@@ -1,12 +1,19 @@
+import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
-import Image from "next/image";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("notFound");
+  return { title: t("title") };
+}
 
 export default function NotFound() {
   const t = useTranslations("notFound");
   return (
     <main id="main" className="lost">
-      <Image src="/assets/img/logo-320.webp" width={56} height={56} alt="Eclipse" unoptimized />
+      {/* The moon alone, with no sun behind it (DESIGN.md). */}
+      <div className="moon" aria-hidden="true" />
       <h1>{t("title")}</h1>
       <p>{t("body")}</p>
       <div className="cta">

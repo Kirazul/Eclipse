@@ -17,7 +17,10 @@ type Props = { params: Promise<{ id: string }>; searchParams?: Promise<{ comment
 function describe(post: OutfitPost, t: Awaited<ReturnType<typeof getTranslations<"look">>>) {
   const decoded = decodeOutfit(post.code);
   const names = decoded.ok ? resolveOutfit(decoded.outfit).slots.flatMap((s) => s.name ?? []) : [];
-  return names.length ? t("metaPieces", { count: names.length, names: names.slice(0, 3).join(", ") }) : t("metaPlain");
+  if (!names.length) return t("metaPlain");
+  // Search results cut a description past about 160 characters, so long names drop to fewer.
+  const naming = (n: number) => t("metaPieces", { count: names.length, names: names.slice(0, n).join(", ") });
+  return [3, 2].map(naming).find((d) => d.length <= 160) ?? naming(1);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

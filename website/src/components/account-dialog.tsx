@@ -94,7 +94,7 @@ export function AccountDialog({ account, open, onOpenChange, onNamed }: AccountD
         <p className="text-xs text-ink-faint">
           {t.rich("deleteAccount", {
             discord: (chunks) => (
-              <a href={DISCORD_URL} target="_blank" rel="noopener" className="text-amber underline underline-offset-2">{chunks}</a>
+              <a href={DISCORD_URL} target="_blank" rel="noopener" className="text-amber underline underline-offset-2 transition-[color,text-underline-offset] hover:text-ink hover:underline-offset-4">{chunks}</a>
             ),
           })}
         </p>

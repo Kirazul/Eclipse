@@ -78,7 +78,7 @@ export function LoadoutsSkeleton() {
   const th = useTranslations("hub");
   return (
     <main id="main" className="wrap flex flex-col gap-8 py-10">
-      <HubTitle title={th("loadouts")} blurb={th("loadoutsBlurb")} />
+      <HubTitle title={th("loadouts")} blurb={th("loadoutsBlurb")} as="div" />
       <div className="flex animate-pulse flex-col gap-8" role="status" aria-label={t("loadouts")}>
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">

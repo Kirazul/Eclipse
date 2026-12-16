@@ -73,7 +73,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   return (
     <main id="main" className="wrap grid grid-cols-[minmax(0,1fr)] gap-6 py-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
       <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
-        <h1 style={{ font: "400 clamp(1.6rem, 1.3rem + 0.8vw, 2rem)/1.15 var(--serif)" }}>{t("title")}</h1>
+        <h1 style={{ font: "400 clamp(1.6rem, 1.3rem + 0.8vw, 2rem)/1.15 var(--display)" }}>{t("title")}</h1>
         {/* A plain GET form: it works before the page's script loads, and Enter keeps the open list. */}
         <Form action="/search" role="search" className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint" strokeWidth={1.5} aria-hidden />

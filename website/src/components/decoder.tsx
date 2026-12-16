@@ -133,7 +133,7 @@ function KeepForm({ code, state, carried, signedIn, remixOf, onSaved }: {
           <span>
             {t.rich("basedOn", {
               title: remixOf.title,
-              look: (c) => <Link href={`/community-gallery/${remixOf.id}`} className="text-amber underline underline-offset-2">{c}</Link>,
+              look: (c) => <Link href={`/community-gallery/${remixOf.id}`} className="text-amber underline underline-offset-2 transition-[color,text-underline-offset] hover:text-ink hover:underline-offset-4">{c}</Link>,
             })}
             {remixOf.author && t("basedOnBy", { author: remixOf.author })}
           </span>
@@ -152,7 +152,7 @@ function KeepForm({ code, state, carried, signedIn, remixOf, onSaved }: {
           {error.text}
           {error.existing && (
             <>
-              {" "}<Link href={`/community-gallery/${error.existing}`} className="text-amber underline underline-offset-2">{t("openIt")}</Link>
+              {" "}<Link href={`/community-gallery/${error.existing}`} className="text-amber underline underline-offset-2 transition-[color,text-underline-offset] hover:text-ink hover:underline-offset-4">{t("openIt")}</Link>
             </>
           )}
         </p>
@@ -170,7 +170,7 @@ function KeepForm({ code, state, carried, signedIn, remixOf, onSaved }: {
           <p role="status" className="text-xs text-good">
             {saved.isPublic && saved.lookId
               ? t.rich("keptPublic", {
-                  open: (c) => <Link href={`/community-gallery/${saved.lookId}`} className="text-amber underline underline-offset-2">{c}</Link>,
+                  open: (c) => <Link href={`/community-gallery/${saved.lookId}`} className="text-amber underline underline-offset-2 transition-[color,text-underline-offset] hover:text-ink hover:underline-offset-4">{c}</Link>,
                 })
               : t("keptPrivate", { added: String(saved.added) })}
           </p>
@@ -355,7 +355,6 @@ export function Decoder({ initial = "", canPublish = false, signedIn = false, re
         <Textarea
           id="code"
           value={text}
-          autoFocus
           spellCheck={false}
           aria-label={t("codeLabel")}
           aria-invalid={result?.kind === "error"}

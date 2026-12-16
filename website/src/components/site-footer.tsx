@@ -9,6 +9,9 @@ export async function SiteFooter() {
   const t = await getTranslations("footer");
   return (
     <footer className="foot">
+      {/* The finale (DESIGN.md): the moon's limb again, setting, over the wordmark. */}
+      <div className="limb limb--set" aria-hidden="true" />
+      <p className="wrap foot__mark" aria-hidden="true">Eclipse</p>
       <div className="wrap foot__inner">
         <Link className="brand" href="/">
           <Image src="/assets/img/logo-96.webp" width={24} height={24} alt="" unoptimized />

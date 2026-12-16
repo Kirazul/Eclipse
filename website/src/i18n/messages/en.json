@@ -493,7 +493,7 @@
   },
   "notFound": {
     "title": "Page not found",
-    "body": "This page does not exist. Everything Eclipse has starts from the home page or the Community Gallery.",
+    "body": "This page does not exist. Everything on Eclipse starts from the home page or the Community Gallery.",
     "home": "Back to Eclipse",
     "gallery": "Go to the Community Gallery"
   },
@@ -977,7 +977,7 @@
     "listFailed": "The mounts could not load right now. Try again in a moment.",
     "allMounts": "← All mounts",
     "metaTitle": "{name}: WoW mount in 3D",
-    "metaDescription": "{name} animated in 3D{count, plural, =1 {} other {, in all # of its colours}}."
+    "metaDescription": "{name} animated in 3D{count, plural, =1 {} other {, in all # of its colours}}. See it from every side in the Eclipse Dressing room."
   },
   "moderation": {
     "title": "Reports",

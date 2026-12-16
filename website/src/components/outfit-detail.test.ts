@@ -109,12 +109,15 @@ describe("a look's page layout", () => {
     expect(classesOf(html, 'aria-label="Comments"')).toContain("lg:col-start-2");
   });
 
-  it("puts what the look wears beside the picture, and the empty conversation below, when nobody has said anything", async () => {
+  it("puts what the look wears beside the picture, with the empty conversation under it, when nobody has said anything", async () => {
     const html = await render(POST);
     const aside = classesOf(html, 'aria-label="Comments"');
-    expect(aside).not.toContain("lg:col-start-2");
+    // Under the pieces, in the column beside the picture, so the picture's column never runs empty.
+    expect(aside).toContain("lg:col-start-2");
     expect(aside).toContain("lg:row-start-2");
-    expect(classesOf(html, 'aria-label="Use this look"', true)).toContain("lg:col-start-2");
+    const use = classesOf(html, 'aria-label="Use this look"', true);
+    expect(use).toContain("lg:col-start-2");
+    expect(use).toContain("lg:row-start-1");
     // Still there to write the first comment.
     expect(html).toContain('id="comments"');
   });
