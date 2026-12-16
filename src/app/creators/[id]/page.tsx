@@ -260,7 +260,7 @@ function TopLook({ post }: { post: OutfitPost }) {
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-3 p-5">
-        <h3 className="font-serif text-2xl leading-tight font-normal">{post.title}</h3>
+        <h3 className="font-serif text-xl leading-tight font-light tracking-[-0.03em]">{post.title}</h3>
         {line && <p className="text-sm text-ink-faint">{line}</p>}
         {post.description && <p className="line-clamp-4 text-sm text-ink-dim">{post.description}</p>}
         {post.upvotes !== null && (

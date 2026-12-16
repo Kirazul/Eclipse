@@ -493,7 +493,7 @@
   },
   "notFound": {
     "title": "Page not found",
-    "body": "This page does not exist. Everything Eclipse has starts from the home page or the Community Gallery.",
+    "body": "This page does not exist. Everything on Eclipse starts from the home page or the Community Gallery.",
     "home": "Back to Eclipse",
     "gallery": "Go to the Community Gallery"
   },

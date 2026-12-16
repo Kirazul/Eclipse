@@ -16,19 +16,19 @@ export default function GuidePage() {
   const t = useTranslations("guide");
   const th = useTranslations("help");
   return (
-    <main id="main" className="wrap flex flex-col gap-10 py-10">
+    <main id="main" className="wrap flex max-w-[calc(40rem+2*var(--gutter))] flex-col gap-10 py-12 [&_.max-w-prose]:max-w-none [&_.text-sm]:text-[0.95rem]">
       <div>
-        <h1 className="text-3xl leading-tight">{t("title")}</h1>
-        <p className="text-sm text-ink-dim">{t("lead")}</p>
+        <h1 className="text-[length:var(--t-xl)] leading-[1.02]">{t("title")}</h1>
+        <p className="mt-3 text-base text-ink-dim">{t("lead")}</p>
       </div>
 
       <ol className="flex flex-col">
         {STEPS.map((s, i) => (
-          <li key={s} className="grid grid-cols-[2rem_1fr] gap-x-3 border-b border-line py-4 first:pt-0 last:border-0">
-            <span className="nums font-mono text-sm text-amber">{i + 1}</span>
+          <li key={s} className="grid grid-cols-[2.75rem_1fr] gap-x-3 border-b border-line py-5 first:pt-0 last:border-0">
+            <span aria-hidden className="nums grid size-8 place-items-center rounded-full border border-amber bg-void text-[0.8rem] font-semibold text-amber shadow-[0_0_0.9rem_-0.1rem_rgba(232,144,46,0.5)]">{i + 1}</span>
             <div>
-              <h2 className="text-base">{t(`steps.${s}.title`)}</h2>
-              <p className="max-w-prose text-sm text-ink-dim">{t(`steps.${s}.body`)}</p>
+              <h2 className="text-lg leading-snug">{t(`steps.${s}.title`)}</h2>
+              <p className="mt-1 max-w-prose text-[0.95rem] text-ink-dim">{t(`steps.${s}.body`)}</p>
             </div>
           </li>
         ))}
@@ -62,7 +62,7 @@ export default function GuidePage() {
         </dl>
         <p className="mt-4 max-w-prose text-sm text-ink-dim">
           {t.rich("stuck", {
-            discord: (c) => <a href={DISCORD_URL} target="_blank" rel="noopener" className="text-amber underline underline-offset-2 transition-colors hover:text-ink">{c}</a>,
+            discord: (c) => <a href={DISCORD_URL} target="_blank" rel="noopener" className="text-amber underline underline-offset-2 transition-[color,text-underline-offset] hover:text-ink hover:underline-offset-4">{c}</a>,
           })}
         </p>
       </section>
@@ -72,7 +72,7 @@ export default function GuidePage() {
           {t("removeBody")}
         </p>
         <p className="mt-3 text-sm">
-          <Link href="/community-gallery" className="text-amber underline underline-offset-2 transition-colors hover:text-ink">{t("browse")}</Link>
+          <Link href="/community-gallery" className="text-amber underline underline-offset-2 transition-[color,text-underline-offset] hover:text-ink hover:underline-offset-4">{t("browse")}</Link>
         </p>
       </section>
     </main>

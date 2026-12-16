@@ -13,32 +13,39 @@
 :root {
   color-scheme: dark;
 
-  --void: #141413;
-  --surface: #1b1a18;
-  --surface-raised: #22211f;
-  --surface-high: #2a2926;
-  --line: rgba(250, 249, 245, 0.09);
-  --line-strong: rgba(250, 249, 245, 0.16);
-  --ink: #faf9f5;
-  --ink-dim: #b5b2a8;
-  --ink-faint: #8f8c87; /* kFaint */
+  /* Totality (DESIGN.md): umbra, penumbra, daylight, ash. */
+  --void: #0b0a09;
+  --surface: #151311;
+  --surface-raised: #1c1a17;
+  --surface-high: #24211e;
+  --line: rgba(244, 239, 230, 0.1);
+  --line-strong: rgba(244, 239, 230, 0.18);
+  --ink: #f4efe6;
+  --ink-dim: #b0a99d;
+  --ink-faint: #8c867c; /* kFaint */
   --amber: #e8902e; /* kAccent */
   --amber-ink: #1a1405;
   /* The emblem's two warm colours. */
   --gold: #f7c34a;
   --ember: #ff8a2a;
+  /* The emblem's magenta end: only inside the corona rim. */
+  --prominence: #d23fb0;
   --flow: linear-gradient(90deg, var(--gold), var(--ember), var(--gold), var(--ember), var(--gold));
   --good: #5cb878; /* kGreen */
   --bad: #db5754; /* kRed */
   --info: #619eeb; /* kBlue */
 
-  --serif: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
-  --sans: var(--font-inter-cyrillic), var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: var(--font-unbounded-cyrillic), var(--font-unbounded), system-ui, sans-serif;
+  --sans: var(--font-onest-cyrillic), var(--font-onest), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
 
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease: cubic-bezier(0.33, 1, 0.68, 1); /* small replies */
+  --ease-cross: cubic-bezier(0.65, 0, 0.35, 1); /* discs and curtains */
+  --t-mega: clamp(2.4rem, 0.9rem + 5.6vw, 6rem);
+  --t-xl: clamp(1.9rem, 1.15rem + 2.8vw, 3.5rem);
+  --t-l: clamp(1.4rem, 1.05rem + 1.3vw, 2.1rem);
   --bar-h: 4rem;
-  --wrap: 72rem;
+  --wrap: 76rem;
   --gutter: clamp(1.25rem, 4vw, 2.5rem);
   --r-lg: 1.25rem;
   --r-md: 0.85rem;
@@ -51,8 +58,8 @@
   --card-foreground: var(--ink);
   --popover: var(--surface-raised);
   --popover-foreground: var(--ink);
-  --primary: var(--ink);
-  --primary-foreground: var(--void);
+  --primary: var(--amber);
+  --primary-foreground: var(--amber-ink);
   --secondary: var(--surface-high);
   --secondary-foreground: var(--ink);
   --muted: var(--surface-high);
@@ -103,9 +110,9 @@
   --color-info: var(--info);
 
   --font-sans: var(--sans);
-  --font-serif: var(--serif);
+  --font-serif: var(--display);
   --font-mono: var(--mono);
-  --font-heading: var(--serif);
+  --font-heading: var(--display);
 
   --radius-sm: 0.4rem;
   --radius-md: 0.6rem;
@@ -136,9 +143,9 @@
   }
   h1,
   h2 {
-    font-family: var(--serif);
-    font-weight: 400;
-    letter-spacing: -0.015em;
+    font-family: var(--display);
+    font-weight: 300;
+    letter-spacing: -0.03em;
     text-wrap: balance;
   }
   h3 {
@@ -172,7 +179,7 @@
   inset: -1px;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(120deg, var(--gold), var(--ember));
+  background: linear-gradient(120deg, var(--gold), var(--ember) 55%, var(--prominence));
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   opacity: 0;
   transition: opacity 120ms;

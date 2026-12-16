@@ -145,7 +145,8 @@ export async function OutfitDetail({ post, commentPage = 1 }: {
       */}
       {/* With the look beside the picture, the picture's row keeps the picture's height and the row under it takes whatever more the taller column needs. */}
       <div className={`grid gap-x-8 gap-y-6 ${social ? "lg:grid-cols-[minmax(0,1fr)_24rem]" : ""} ${social && !talk ? "lg:grid-rows-[auto_1fr]" : ""}`}>
-        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+        {/* With nothing said yet, the picture holds its place while the pieces and the empty conversation scroll past it. */}
+        <div className={`min-w-0 lg:col-start-1 lg:row-start-1 ${social && !talk ? "lg:sticky lg:top-[calc(var(--bar-h)+1.5rem)] lg:row-span-2 lg:self-start" : ""}`}>
           <LookModel
             pieces={resolved ? worn(resolved) : {}}
             wearer={decoded.ok ? wearerOf(decoded.outfit.look) : null}
@@ -155,7 +156,7 @@ export async function OutfitDetail({ post, commentPage = 1 }: {
           />
         </div>
 
-        <div className={`flex min-w-0 flex-col gap-6 ${social && !talk ? "lg:col-start-2 lg:row-span-2 lg:row-start-1" : "lg:col-start-1 lg:row-start-2"}`}>
+        <div className={`flex min-w-0 flex-col gap-6 ${social && !talk ? "lg:col-start-2 lg:row-start-1" : "lg:col-start-1 lg:row-start-2"}`}>
           <div className="flex flex-wrap items-center gap-2 border-b border-line pb-5" aria-label={t("use")} role="group">
             <CopyButton code={post.code} look={post.id} picture={post.gallery[0]} className="h-[2.9rem] px-6 text-[0.95rem]" />
             {repository.live && <SendToGame id={post.id} />}
@@ -199,7 +200,7 @@ export async function OutfitDetail({ post, commentPage = 1 }: {
           // Last on a phone, after the look. Beside the picture on a wide screen, and
           // exactly its height: the box fills the row the picture sets, never stretches it.
           <aside
-            className={talk ? "relative order-last lg:order-none lg:col-start-2 lg:row-start-1 lg:min-h-[26rem]" : "order-last lg:col-start-1 lg:row-start-2"}
+            className={talk ? "relative order-last lg:order-none lg:col-start-2 lg:row-start-1 lg:min-h-[26rem]" : "order-last lg:col-start-2 lg:row-start-2"}
             aria-label={t("comments")}
           >
             <LookComments

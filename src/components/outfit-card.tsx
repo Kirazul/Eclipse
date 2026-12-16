@@ -198,7 +198,7 @@ export function OutfitPoster({ post, eager = false }: { post: OutfitPost; eager?
               <ItemRing key={p.slot} icon={p.icon} slot={p.slot} quality={p.quality} size={38} hidden={p.item === 0} />
             ))}
           </div>
-          <h3 className="font-serif text-lg leading-tight font-normal tracking-[-0.01em]">{post.title}</h3>
+          <h3 className="font-serif text-[1.05rem] leading-tight font-light tracking-[-0.03em]">{post.title}</h3>
           <p className="truncate text-xs text-ink-dim">{line || post.categories.map((c) => term(t, "category", c)).join(", ")}</p>
           {/* Rows animate from 0fr to 1fr, so the panel grows to its own height without a fixed max-height. */}
           <div className="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-200 group-hover:grid-rows-[1fr] group-hover:opacity-100 group-focus-visible:grid-rows-[1fr] group-focus-visible:opacity-100">

@@ -34,7 +34,7 @@ function Filter<T extends string>({
   if (!options.length) return null;
   return (
     <Select value={value ?? ALL} onValueChange={(v) => onChange(v === ALL ? null : (v as T))}>
-      <SelectTrigger size="sm" aria-label={label} className="min-w-28 rounded-full bg-surface">
+      <SelectTrigger size="sm" aria-label={label} className="min-w-28 rounded-full bg-surface hover:border-amber/60">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -79,7 +79,7 @@ function TagMenu({
         <button
           type="button"
           aria-label={count ? t("filters.tagsSelected", { count }) : t("filters.tags")}
-          className="flex h-7 min-w-28 items-center justify-between gap-1.5 rounded-full border border-input bg-surface py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none hover:bg-input/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:border-line-strong"
+          className="flex h-7 min-w-28 items-center justify-between gap-1.5 rounded-full border border-input bg-surface py-2 hover:border-amber/60 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none hover:bg-input/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:border-line-strong"
         >
           <span className="flex items-center gap-1.5">
             {t("filters.tags")}
@@ -142,7 +142,7 @@ export function OutfitFilters({ count, live, values }: { count: number; live: bo
         )}
         {live && (
           <Select value={f.sort} onValueChange={(v) => set({ sort: v as (typeof SORTS)[number] })}>
-            <SelectTrigger size="sm" aria-label={t("filters.sort")} className="min-w-28 rounded-full bg-surface">
+            <SelectTrigger size="sm" aria-label={t("filters.sort")} className="min-w-28 rounded-full bg-surface hover:border-amber/60">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

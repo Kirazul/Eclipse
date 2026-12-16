@@ -6,6 +6,7 @@ import { CommandMenu } from "@/components/command-menu";
 import { SiteAnalytics } from "@/components/site-analytics";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { UmbraPass } from "@/components/umbra-pass";
 import { Sprite } from "@/components/site/icons";
 import { SupportDialog } from "@/components/site/support-dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -16,29 +17,40 @@ import { linkedRolesConfigured } from "@/lib/linked-roles";
 import { supabaseConfigured, supabaseUrl } from "@/lib/supabase/config";
 import "./globals.css";
 
-const inter = localFont({
-  src: "./fonts/inter-latin.woff2",
+// Onest for text and UI, Unbounded for display (DESIGN.md). Each has its Cyrillic
+// letters in a second file. That one comes first in its stack, but its unicode-range
+// limits it to Cyrillic, so an English page never downloads it. No fallback face:
+// the latin file, next in the stack, already has one. Font loader options must be
+// literals, so the range is written out twice.
+const onest = localFont({
+  src: "./fonts/onest-latin.woff2",
   weight: "100 900",
-  variable: "--font-inter",
+  variable: "--font-onest",
   display: "swap",
 });
-// Inter's Cyrillic letters, for Russian. It comes first in --sans, but its
-// unicode-range limits it to Cyrillic, so an English page never downloads it. No
-// fallback face: Inter's own, next in the stack, already has one.
-const interCyrillic = localFont({
-  src: "./fonts/inter-cyrillic.woff2",
+const onestCyrillic = localFont({
+  src: "./fonts/onest-cyrillic.woff2",
   weight: "100 900",
-  variable: "--font-inter-cyrillic",
+  variable: "--font-onest-cyrillic",
   display: "swap",
   preload: false,
   adjustFontFallback: false,
   declarations: [{ prop: "unicode-range", value: "U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116" }],
 });
-const newsreader = localFont({
-  src: "./fonts/newsreader-display.woff2",
-  weight: "300 600",
-  variable: "--font-newsreader",
+const unbounded = localFont({
+  src: "./fonts/unbounded-latin.woff2",
+  weight: "200 900",
+  variable: "--font-unbounded",
   display: "swap",
+});
+const unboundedCyrillic = localFont({
+  src: "./fonts/unbounded-cyrillic.woff2",
+  weight: "200 900",
+  variable: "--font-unbounded-cyrillic",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116" }],
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -54,7 +66,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#141413",
+  themeColor: "#0b0a09",
   colorScheme: "dark",
   viewportFit: "cover",
 };
@@ -71,7 +83,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html
       lang={locale}
       data-scroll-behavior="smooth"
-      className={`dark ${inter.variable} ${interCyrillic.variable} ${newsreader.variable}`}
+      className={`dark ${onest.variable} ${onestCyrillic.variable} ${unbounded.variable} ${unboundedCyrillic.variable}`}
     >
       <body className="antialiased">
         {pictureHost && <link rel="preconnect" href={pictureHost} />}
@@ -83,6 +95,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <SiteHeader signIn={supabaseConfigured()} linkedRoles={linkedRolesConfigured()} />
             {children}
             <SiteFooter />
+            <UmbraPass />
             <CommandMenu />
             <SupportDialog />
             <Toaster

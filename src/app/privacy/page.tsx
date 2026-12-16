@@ -19,9 +19,9 @@ export default function PrivacyPage() {
   const t = useTranslations("privacy");
   const date = new Date(`${UPDATED}T12:00:00Z`).toLocaleDateString(useLocale(), { year: "numeric", month: "long", day: "numeric" });
   return (
-    <main id="main" className="wrap flex flex-col gap-10 py-10">
+    <main id="main" className="wrap flex max-w-[calc(40rem+2*var(--gutter))] flex-col gap-10 py-12 [&_.max-w-prose]:max-w-none [&_.text-sm]:text-[0.95rem]">
       <div>
-        <h1 className="text-3xl leading-tight">{t("title")}</h1>
+        <h1 className="text-[length:var(--t-xl)] leading-[1.02]">{t("title")}</h1>
         <p className="max-w-prose text-sm text-ink-dim">
           {t("lead", { date })}
         </p>
@@ -42,8 +42,8 @@ export default function PrivacyPage() {
         <h2 id="contact" className="text-xl">{t("questions")}</h2>
         <p className="mt-1 max-w-prose text-sm text-ink-dim">
           {t.rich("contact", {
-            discord: (c) => <a href={DISCORD_URL} target="_blank" rel="noopener" className="text-amber underline underline-offset-2 transition-colors hover:text-ink">{c}</a>,
-            guide: (c) => <Link href="/guide" className="text-amber underline underline-offset-2 transition-colors hover:text-ink">{c}</Link>,
+            discord: (c) => <a href={DISCORD_URL} target="_blank" rel="noopener" className="text-amber underline underline-offset-2 transition-[color,text-underline-offset] hover:text-ink hover:underline-offset-4">{c}</a>,
+            guide: (c) => <Link href="/guide" className="text-amber underline underline-offset-2 transition-[color,text-underline-offset] hover:text-ink hover:underline-offset-4">{c}</Link>,
           })}
         </p>
       </section>

@@ -73,7 +73,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   return (
     <main id="main" className="wrap grid grid-cols-[minmax(0,1fr)] gap-6 py-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
       <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
-        <h1 style={{ font: "400 clamp(1.6rem, 1.3rem + 0.8vw, 2rem)/1.15 var(--serif)" }}>{t("title")}</h1>
+        <h1 style={{ font: "300 clamp(1.4rem, 1.15rem + 0.7vw, 1.75rem)/1.15 var(--display)", letterSpacing: "-0.03em" }}>{t("title")}</h1>
         {/* A plain GET form: it works before the page's script loads, and Enter keeps the open list. */}
         <Form action="/search" role="search" className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint" strokeWidth={1.5} aria-hidden />
@@ -179,7 +179,7 @@ function Section({ title, more, children }: { title: string; more?: { href: stri
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-serif text-xl font-normal">{title}</h2>
+        <h2 className="font-serif text-lg font-light tracking-[-0.03em]">{title}</h2>
         {more && <Link href={more.href} className="text-sm text-amber underline-offset-2 hover:underline">{more.label}</Link>}
       </div>
       {children}
