@@ -58,10 +58,10 @@ export function StudioGallery({ images, title }: { images: string[]; title: stri
         <button
           type="button"
           aria-label={t("fullScreen")}
-          className="absolute inset-0 cursor-zoom-in"
+          className="peer absolute inset-0 cursor-zoom-in transition-shadow hover:shadow-[inset_0_0_0_1px_var(--color-amber)]"
           onClick={() => setZoomed(true)}
         />
-        <span aria-hidden className="gallery__nav pointer-events-none" style={{ top: "0.5rem", right: "0.5rem", transform: "none" }}>
+        <span aria-hidden className="gallery__nav pointer-events-none transition-colors peer-hover:bg-[rgba(13,12,11,0.9)] peer-hover:text-amber" style={{ top: "0.5rem", right: "0.5rem", transform: "none" }}>
           <Maximize2 className="size-3.5" />
         </span>
         {count > 1 && (

@@ -69,6 +69,7 @@ export function Hero() {
   return (
     <section className="hero" id="top">
       <HeroStage />
+      <div className="limb" aria-hidden="true" />
       <div className="wrap hero__text">
         <h1>{t.rich("headline", { flow: (c) => <span className="flow-text">{c}</span> })}</h1>
         <p>{t.rich("lead", { gallery: (c) => <Link href="/community-gallery">{c}</Link> })}</p>
@@ -102,14 +103,15 @@ export function Features({ live }: { live: boolean }) {
           <h2>{t("featuresTitle")}</h2>
           <p>{t.rich("featuresLead", { kbd: (c) => <kbd>{c}</kbd> })}</p>
         </header>
-        <div className="features">
+        {/* An index (DESIGN.md): two columns of rows, the name set in the display face. */}
+        <ul className="index">
           {FEATURES.map((f) => (
-            <article key={f.title}>
+            <li key={f.title}>
               <h3>{f.href && (live || !f.needsPosts) ? <Link href={f.href}>{text(f.title, "title")}</Link> : text(f.title, "title")}</h3>
               <p>{text(f.title, "body")}</p>
-            </article>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

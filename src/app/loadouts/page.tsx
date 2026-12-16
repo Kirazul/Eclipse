@@ -198,7 +198,7 @@ export default async function LoadoutsPage({ searchParams }: Props) {
         ) : (
           <p className="text-sm text-ink-dim">
             {t.rich("empty", {
-              gallery: (c) => <Link href="/community-gallery" className="text-amber underline underline-offset-2">{c}</Link>,
+              gallery: (c) => <Link href="/community-gallery" className="text-amber underline underline-offset-2 transition-[color,text-underline-offset] hover:text-ink hover:underline-offset-4">{c}</Link>,
             })}
           </p>
         )}

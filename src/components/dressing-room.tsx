@@ -240,8 +240,11 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
             </button>
           </ModelStage>
           ) : (
-            <div className="grid aspect-[3/4] w-full place-items-center rounded-md p-4">
-              <div className="flex flex-col items-center gap-2 text-center">
+            // At rest, the moon with its corona waits where the figure will stand (DESIGN.md).
+            // Shorter on a phone, so the pieces are a thumb away.
+            <div className="grid aspect-[4/3] w-full place-items-center rounded-md p-4 sm:aspect-[3/4]">
+              <div className="flex flex-col items-center gap-3 text-center">
+                <div aria-hidden className="stage-moon" />
                 <button type="button" className="pill bg-surface/90 px-3" onClick={showFigure}>
                   <Box className="size-4" aria-hidden />
                   {tw("shots.show3d")}
@@ -275,8 +278,8 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg">{activeName}</h2>
           <div className="flex gap-3 text-xs text-ink-dim">
-            <button type="button" onClick={() => wear(null)} className="underline underline-offset-2 hover:text-ink">{t("hideSlot")}</button>
-            <button type="button" onClick={clear} disabled={!(active in rack)} className="underline underline-offset-2 enabled:hover:text-ink disabled:no-underline disabled:opacity-50">{t("clear")}</button>
+            <button type="button" onClick={() => wear(null)} className="inline-flex min-h-6 items-center underline underline-offset-2 hover:text-ink">{t("hideSlot")}</button>
+            <button type="button" onClick={clear} disabled={!(active in rack)} className="inline-flex min-h-6 items-center underline underline-offset-2 enabled:hover:text-ink disabled:no-underline disabled:opacity-50">{t("clear")}</button>
           </div>
         </div>
         <Input
