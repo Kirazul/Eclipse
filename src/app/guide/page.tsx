@@ -62,7 +62,7 @@ export default function GuidePage() {
         </dl>
         <p className="mt-4 max-w-prose text-sm text-ink-dim">
           {t.rich("stuck", {
-            discord: (c) => <a href={DISCORD_URL} target="_blank" rel="noopener" className="text-amber underline underline-offset-2">{c}</a>,
+            discord: (c) => <a href={DISCORD_URL} target="_blank" rel="noopener" className="text-amber underline underline-offset-2 transition-colors hover:text-ink">{c}</a>,
           })}
         </p>
       </section>
@@ -72,7 +72,7 @@ export default function GuidePage() {
           {t("removeBody")}
         </p>
         <p className="mt-3 text-sm">
-          <Link href="/community-gallery" className="text-amber underline underline-offset-2">{t("browse")}</Link>
+          <Link href="/community-gallery" className="text-amber underline underline-offset-2 transition-colors hover:text-ink">{t("browse")}</Link>
         </p>
       </section>
     </main>

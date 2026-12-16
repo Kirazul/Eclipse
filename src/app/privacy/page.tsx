@@ -42,8 +42,8 @@ export default function PrivacyPage() {
         <h2 id="contact" className="text-xl">{t("questions")}</h2>
         <p className="mt-1 max-w-prose text-sm text-ink-dim">
           {t.rich("contact", {
-            discord: (c) => <a href={DISCORD_URL} target="_blank" rel="noopener" className="text-amber underline underline-offset-2">{c}</a>,
-            guide: (c) => <Link href="/guide" className="text-amber underline underline-offset-2">{c}</Link>,
+            discord: (c) => <a href={DISCORD_URL} target="_blank" rel="noopener" className="text-amber underline underline-offset-2 transition-colors hover:text-ink">{c}</a>,
+            guide: (c) => <Link href="/guide" className="text-amber underline underline-offset-2 transition-colors hover:text-ink">{c}</Link>,
           })}
         </p>
       </section>

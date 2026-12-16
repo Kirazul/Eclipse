@@ -603,7 +603,7 @@ button.slink { width: 100%; font: inherit; color: inherit; text-align: start; cu
 .foot .brand { font-size: 0.95rem; }
 .foot .brand img { width: 1.5rem; height: 1.5rem; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; }
-.foot nav a, .foot nav button { font-size: 0.9rem; color: var(--ink-dim); transition: color 0.2s var(--ease); }
+.foot nav a, .foot nav button { display: inline-flex; align-items: center; min-height: 1.5rem; font-size: 0.9rem; color: var(--ink-dim); transition: color 0.2s var(--ease); }
 .foot nav a:hover, .foot nav button:hover { color: var(--ink); }
 .foot__legal { margin-top: 1.5rem; font-size: 0.8rem; color: var(--ink-faint); }
 

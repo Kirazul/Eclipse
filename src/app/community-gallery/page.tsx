@@ -50,18 +50,18 @@ export default async function CommunityGalleryPage({ searchParams }: { searchPar
       {filters.author && (
         <p className="text-sm text-ink-dim">
           {t("gallery.onePerson")}{" "}
-          <Link href="/community-gallery" className="text-amber underline underline-offset-2">{t("gallery.everyone")}</Link>
+          <Link href="/community-gallery" className="text-amber underline underline-offset-2 transition-colors hover:text-ink">{t("gallery.everyone")}</Link>
         </p>
       )}
       {filters.item !== null && filters.item > 0 && (
         <p className="text-sm text-ink-dim">
           {t("gallery.wearing", { item: itemName(filters.item) ?? t("gallery.itemFallback", { id: filters.item }) })}{" "}
-          <Link href="/community-gallery" className="text-amber underline underline-offset-2">{t("gallery.everyLook")}</Link>
+          <Link href="/community-gallery" className="text-amber underline underline-offset-2 transition-colors hover:text-ink">{t("gallery.everyLook")}</Link>
         </p>
       )}
       {filters.saved && (
         <p className="text-sm text-ink-dim">
-          <Link href="/community-gallery" className="text-amber underline underline-offset-2">{t("gallery.back")}</Link>
+          <Link href="/community-gallery" className="text-amber underline underline-offset-2 transition-colors hover:text-ink">{t("gallery.back")}</Link>
         </p>
       )}
       <OutfitFilters count={total} live={repository.live} values={values} />

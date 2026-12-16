@@ -977,7 +977,7 @@
     "listFailed": "Транспорт сейчас не загрузился. Попробуйте чуть позже.",
     "allMounts": "← Весь транспорт",
     "metaTitle": "{name}: транспорт WoW в 3D",
-    "metaDescription": "{name} в 3D-анимации{count, plural, =1 {} other {, во всех расцветках (#)}}."
+    "metaDescription": "{name} в 3D-анимации{count, plural, =1 {} other {, во всех расцветках (#)}}. Рассмотрите его со всех сторон в Примерочной Eclipse."
   },
   "moderation": {
     "title": "Жалобы",

@@ -19,7 +19,7 @@ export function ClaimPrompt({ author }: { author: string }) {
       {t.rich("claim", {
         author,
         signIn: (c) => (
-          <a href={`/auth/login?provider=discord&next=${encodeURIComponent(path)}`} className="text-amber underline-offset-2 hover:underline">
+          <a href={`/auth/login?provider=discord&next=${encodeURIComponent(path)}`} className="text-amber underline decoration-amber/40 underline-offset-2 transition-colors hover:decoration-amber">
             {c}
           </a>
         ),

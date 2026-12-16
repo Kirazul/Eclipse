@@ -79,7 +79,7 @@ function TagMenu({
         <button
           type="button"
           aria-label={count ? t("filters.tagsSelected", { count }) : t("filters.tags")}
-          className="flex h-7 min-w-28 items-center justify-between gap-1.5 rounded-full border border-input bg-surface py-2 pr-2 pl-2.5 text-sm whitespace-nowrap outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:border-line-strong"
+          className="flex h-7 min-w-28 items-center justify-between gap-1.5 rounded-full border border-input bg-surface py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none hover:bg-input/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:border-line-strong"
         >
           <span className="flex items-center gap-1.5">
             {t("filters.tags")}

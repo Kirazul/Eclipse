@@ -128,7 +128,7 @@ export async function OutfitDetail({ post, commentPage = 1 }: {
             <p className="mt-0.5 text-sm text-ink-faint">
               {t.rich("basedOn", {
                 title: post.remixedFrom.title,
-                look: (c) => <Link href={`/community-gallery/${post.remixedFrom!.id}`} className="text-amber underline-offset-2 hover:underline">{c}</Link>,
+                look: (c) => <Link href={`/community-gallery/${post.remixedFrom!.id}`} className="text-amber underline decoration-amber/40 underline-offset-2 transition-colors hover:decoration-amber">{c}</Link>,
               })}
               {post.remixedFrom.author && t("basedOnBy", { author: post.remixedFrom.author })}
             </p>

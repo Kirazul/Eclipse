@@ -60,17 +60,19 @@ function Fact({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2.5 rounded-md border border-line bg-surface px-2.5 py-2">
-      <Image src={art} alt="" width={32} height={32} unoptimized className="rounded-sm" />
-      <div className="min-w-0">
-        <dt className="text-[0.7rem] text-ink-faint">{label}</dt>
-        <dd className="nums flex items-center gap-1.5 truncate text-sm">
-          {colour && (
-            <span aria-hidden className="size-3 shrink-0 rounded-full border border-black/60" style={{ background: colour }} />
-          )}
-          <span className="truncate">{children}</span>
-        </dd>
-      </div>
+    // A <dl> takes only dt/dd pairs, alone or in a <div>, so the art sits inside the <dt>
+    // and is placed against the row.
+    <div className="relative flex min-h-12 min-w-0 flex-col justify-center rounded-md border border-line bg-surface py-2 pr-2.5 pl-[3.25rem]">
+      <dt className="text-[0.7rem] text-ink-faint">
+        <Image src={art} alt="" width={32} height={32} unoptimized className="absolute top-1/2 left-2.5 -translate-y-1/2 rounded-sm" />
+        {label}
+      </dt>
+      <dd className="nums flex min-w-0 items-center gap-1.5 truncate text-sm">
+        {colour && (
+          <span aria-hidden className="size-3 shrink-0 rounded-full border border-black/60" style={{ background: colour }} />
+        )}
+        <span className="truncate">{children}</span>
+      </dd>
     </div>
   );
 }
