@@ -58,8 +58,8 @@
   --card-foreground: var(--ink);
   --popover: var(--surface-raised);
   --popover-foreground: var(--ink);
-  --primary: var(--amber);
-  --primary-foreground: var(--amber-ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--void);
   --secondary: var(--surface-high);
   --secondary-foreground: var(--ink);
   --muted: var(--surface-high);

@@ -8,9 +8,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Occlude (DESIGN.md): the umbra slides across the amber fill and the label takes its colour.
-        default:
-          "relative isolate overflow-hidden border-primary bg-primary text-primary-foreground before:absolute before:top-1/2 before:left-[-10%] before:-z-10 before:aspect-square before:w-[120%] before:-translate-x-[101%] before:-translate-y-1/2 before:rounded-full before:bg-void before:transition-transform before:duration-500 before:ease-[cubic-bezier(0.65,0,0.35,1)] hover:text-primary hover:before:translate-x-0 aria-pressed:hover:text-primary-foreground aria-pressed:hover:before:-translate-x-[101%]",
+        default: "bg-primary text-primary-foreground hover:bg-white",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 hover:border-amber/70 dark:hover:border-amber/70 hover:text-amber",
         secondary:
