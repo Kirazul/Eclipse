@@ -2,10 +2,20 @@
 
 import { useTranslations } from "next-intl";
 import Image from "next/image";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
 import { HoverLink } from "@/components/hover-link";
 import { Input } from "@/components/ui/input";
 import type { MountCard } from "@/lib/viewer/mounts";
+
+// 641 mounts at once was ~4 MB of pictures from the pack host; a page of them is enough to browse.
+const FIRST = 60;
+const MORE = 120;
+// Kept for the tab, so Back from a mount far down the list finds it still shown.
+const KEY = "mounts-shown";
+
+function remember(limit: number) {
+  try { sessionStorage.setItem(KEY, String(limit)); } catch { /* storage off: the list starts short again */ }
+}
 
 const KINDS = [
   { value: "all", label: "all" },
@@ -18,6 +28,12 @@ export function MountGrid({ mounts }: { mounts: MountCard[] }) {
   const t = useTranslations("mounts");
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<(typeof KINDS)[number]["value"]>("all");
+  const [limit, setLimit] = useState(FIRST);
+  useEffect(() => {
+    let saved = 0;
+    try { saved = Number(sessionStorage.getItem(KEY)); } catch { /* storage off */ }
+    if (saved > FIRST) setLimit(saved);
+  }, []);
   const q = useDeferredValue(query.trim().toLowerCase());
   const shown = mounts.filter(
     (m) => (kind === "all" || m.flying === (kind === "flying")) && (!q || m.name.toLowerCase().includes(q)),
@@ -43,7 +59,7 @@ export function MountGrid({ mounts }: { mounts: MountCard[] }) {
       </div>
       {!shown.length && <p className="text-sm text-ink-dim">{t("none")}</p>}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {shown.map((m) => (
+        {shown.slice(0, limit).map((m) => (
           <li key={m.id}>
             <HoverLink href={`/mounts/${m.id}`} className="group flex flex-col overflow-hidden rounded-md border border-line bg-surface transition-colors hover:border-line-strong">
               <span className="relative aspect-square bg-surface-high">
@@ -59,6 +75,11 @@ export function MountGrid({ mounts }: { mounts: MountCard[] }) {
           </li>
         ))}
       </ul>
+      {shown.length > limit && (
+        <button type="button" className="pill self-center" onClick={() => { setLimit(limit + MORE); remember(limit + MORE); }}>
+          {t("showMore", { count: Math.min(MORE, shown.length - limit) })}
+        </button>
+      )}
     </div>
   );
 }
