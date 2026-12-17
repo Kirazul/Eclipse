@@ -525,10 +525,20 @@ button[aria-pressed="true"]:hover { box-shadow: inset 0 0 0 1px rgba(232, 144, 4
 .index li {
   break-inside: avoid;
   display: grid;
-  grid-template-columns: minmax(8.5rem, 2fr) 3fr;
+  grid-template-columns: 2.25rem minmax(8.5rem, 2fr) 3fr;
   gap: 0.4rem 1.5rem;
+  align-items: start;
   padding: 1.15rem 0 1.25rem;
   border-top: 1px solid var(--line);
+}
+/* The feature's own WoW icon, framed the way the game frames one. */
+.index__icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-top: -0.3rem;
+  border-radius: 0.35rem;
+  border: 1px solid var(--line);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
 }
 .index h3 { font: 400 1.2rem/1.3 var(--display); letter-spacing: -0.01em; }
 .index p { font-size: 0.92rem; line-height: 1.55; color: var(--ink-dim); }
@@ -551,7 +561,8 @@ button[aria-pressed="true"]:hover { box-shadow: inset 0 0 0 1px rgba(232, 144, 4
 .index a:hover, .index a:focus-visible { translate: 0.95rem 0; color: var(--amber); }
 .index a:hover::before, .index a:focus-visible::before { translate: 0 -50%; opacity: 1; }
 @media (max-width: 560px) {
-  .index li { grid-template-columns: 1fr; }
+  .index li { grid-template-columns: 2.25rem 1fr; gap: 0.4rem 1rem; }
+  .index li p { grid-column: 2; }
 }
 
 /* Download: one panel. */
@@ -607,6 +618,17 @@ button[aria-pressed="true"]:hover { box-shadow: inset 0 0 0 1px rgba(232, 144, 4
   gap: 1rem;
   margin-bottom: 1rem;
 }
+.support__more > summary {
+  display: flex;
+  width: fit-content;
+  margin: 0.75rem auto 0;
+  list-style: none;
+  cursor: pointer;
+}
+.support__more > summary::-webkit-details-marker { display: none; }
+.support__chev { width: 1rem; height: 1rem; transition: rotate 0.3s var(--ease); }
+.support__more[open] > summary { margin-bottom: 1.75rem; }
+.support__more[open] .support__chev { rotate: 180deg; }
 .slink {
   display: flex;
   align-items: center;

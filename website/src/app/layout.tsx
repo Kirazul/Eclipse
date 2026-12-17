@@ -21,6 +21,9 @@ const inter = localFont({
   weight: "100 900",
   variable: "--font-inter",
   display: "swap",
+  // Not preloaded: on a slow phone its 47 KB raced the stylesheet and the hero art for
+  // the first second. Text shows in the size-matched fallback and swaps when it lands.
+  preload: false,
 });
 // Inter's Cyrillic letters, for Russian. It comes first in --sans, but its
 // unicode-range limits it to Cyrillic, so an English page never downloads it. No
