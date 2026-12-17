@@ -26,24 +26,6 @@
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ico { width: 1.1em; height: 1.1em; flex: none; fill: currentColor; }
 
-/* The umbra crossing the screen between pages (components/umbra-pass.tsx). */
-.umbra-pass {
-  position: fixed;
-  z-index: 60;
-  top: 50%;
-  left: 0;
-  width: 150vmax;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--void);
-  box-shadow: 0 0 0 1.5px rgba(247, 195, 74, 0.75), 0 0 3.5rem rgba(232, 144, 46, 0.35);
-  pointer-events: none;
-  translate: -100% -50%;
-  animation: umbra-pass 0.8s var(--ease-cross) forwards;
-}
-@keyframes umbra-pass { to { translate: 100vw -50%; } }
-@media (prefers-reduced-motion: reduce) { .umbra-pass { display: none; } }
-
 .skip {
   position: fixed; left: 1rem; top: -4rem; z-index: 100;
   padding: 0.6rem 0.9rem; border-radius: 0.6rem;

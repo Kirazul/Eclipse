@@ -6,7 +6,6 @@ import { CommandMenu } from "@/components/command-menu";
 import { SiteAnalytics } from "@/components/site-analytics";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { UmbraPass } from "@/components/umbra-pass";
 import { Sprite } from "@/components/site/icons";
 import { SupportDialog } from "@/components/site/support-dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -84,7 +83,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <SiteHeader signIn={supabaseConfigured()} linkedRoles={linkedRolesConfigured()} />
             {children}
             <SiteFooter />
-            <UmbraPass />
             <CommandMenu />
             <SupportDialog />
             <Toaster
