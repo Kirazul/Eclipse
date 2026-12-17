@@ -107,6 +107,7 @@ export function Features({ live }: { live: boolean }) {
         <ul className="index">
           {FEATURES.map((f) => (
             <li key={f.title}>
+              <Image className="index__icon" src={`/wow/ui/${f.icon}.jpg`} alt="" width={56} height={56} unoptimized loading="lazy" />
               <h3>{f.href && (live || !f.needsPosts) ? <Link href={f.href}>{text(f.title, "title")}</Link> : text(f.title, "title")}</h3>
               <p>{text(f.title, "body")}</p>
             </li>
@@ -163,8 +164,14 @@ export function Support() {
         <div className="support">
           <SupportLinks />
         </div>
-        <WalletSection />
-        <div className="backer">
+        {/* The longer ways to give sit one click away, so the page ends on its links,
+            not on QR codes. The footer's Donate opens them all too. */}
+        <details className="support__more">
+          <summary className="btn btn--ghost btn--sm">
+            <span>{ts("moreWays")}</span><ChevronDown aria-hidden="true" className="support__chev" />
+          </summary>
+          <WalletSection />
+          <div className="backer">
           <p className="backer__head"><strong>seolyam</strong><span>{ts("seolyamRole")}</span></p>
           <div className="backer__ways">
             <SupportLinks set="seolyam" />
@@ -175,7 +182,8 @@ export function Support() {
               <p className="gcash__text"><strong>GCash</strong><span>{ts("gcashNote")}</span></p>
             </article>
           </div>
-        </div>
+          </div>
+        </details>
       </div>
     </section>
   );

@@ -94,11 +94,11 @@ Home (each family once):
 3 Gallery wall (from the Gallery)
   [ poster ][ poster, +3rem ][ poster ][ poster, +3rem ]
 4 Index list (everything in one overlay)
-  [ Wardrobe ............ body ][ Customization ...... body ]   two lists of 8
+  [ icon Wardrobe ....... body ][ icon Customization . body ]   two lists of 8, each with a real WoW icon
 5 Sequence (download)
   [ Download Eclipse (xl), buttons     ][ 1 Extract  2 Copy  3 Play ]
 6 Statement (Eclipse is free)
-  [ centred statement, ways in one row, wallets as one tabbed panel ]
+  [ centred statement, ways in one row; crypto and GCash behind "More ways to give" ]
 7 Footer finale
   [ the limb setting ][ ECLIPSE (giant) ][ links ][ legal, credit ]
 ```

@@ -340,6 +340,7 @@
     "title": "Eclipse is free",
     "lead": "It has no price and it never will. If it has earned a place in your game, you can help keep it going.",
     "orCrypto": "Or send crypto",
+    "moreWays": "More ways to give: crypto and GCash",
     "sendCrypto": "Send crypto",
     "continue": "Continue to Eclipse",
     "donate": "Donate",
@@ -975,6 +976,7 @@
     "saveImage": "Save an image",
     "colourList": "Colours",
     "listFailed": "The mounts could not load right now. Try again in a moment.",
+    "showMore": "Show {count} more",
     "allMounts": "← All mounts",
     "metaTitle": "{name}: WoW mount in 3D",
     "metaDescription": "{name} animated in 3D{count, plural, =1 {} other {, in all # of its colours}}. See it from every side in the Eclipse Dressing room."
