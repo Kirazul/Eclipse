@@ -19,7 +19,7 @@ Planning notes for the /awwwards redesign (started 2026-12-16). The site before 
 | Anchor | the name, the emblem's ring, the hero's eclipsed sun, and transmog itself (one appearance covering another) | WotLK's character frame, slot textures and item quality colours | players' mog contests, upvotes and the real Look of the Week record |
 | Layout | circles against a hard grid: the disc and ring frame each look; content sits in the lit rim | paper doll: two slot columns around a stage | a catwalk: one look at a time, large, with a queue |
 | Motion verb | occlude: a disc slides across and the light rims around it | equip: an icon snaps into its slot with a quality glow | step forward: looks come out of depth toward the viewer |
-| Signature | the home hero runs one eclipse (scroll + slow idle drift): first contact, totality with the Gallery's newest look lit in the corona, then the "diamond ring" burst on Download. Page transitions are the disc crossing the viewport | home paper doll fills its slots from this week's top look, piece by piece | a scroll-pinned runway of this week's looks, ending on the winner |
+| Signature | the home hero runs one eclipse (scroll + slow idle drift): first contact, totality with the Gallery's newest look lit in the corona, then the "diamond ring" burst on Download | home paper doll fills its slots from this week's top look, piece by piece | a scroll-pinned runway of this week's looks, ending on the winner |
 | Screenshot | totality: black disc, amber corona, a real look inside the ring | a full paper doll of a community look | the winner at the end of the runway |
 | 404 | the moon alone, no sun behind it | an empty paper doll | an empty runway |
 | Scores (orig/fit/feas/port) | 4 / 5 / 4 / 2 | 3 / 5 / 4 / 2 | 3 / 4 / 4 / 3 |
@@ -77,7 +77,7 @@ Scale: mega clamp(2.6rem, 1rem + 6.2vw, 6.25rem); xl clamp(2rem, 1.2rem + 3vw, 3
 
 **Idle:** the key art's ash, embers and lightning keep the hero alive at rest, and the Dressing room's waiting moon breathes. The corona rim holds still: turning it repainted the whole cap on every frame and cost scroll smoothness on phones (pass 1 measured 29 to 36 fps). Under reduced motion, nothing moves.
 
-**Page transition:** on every client navigation the umbra passes: a dark disc crosses the viewport left to right over 700 ms, above the new page, pointer-events off. No exit animation, so no route is held back.
+**Page transition:** none. Pages change instantly; seolyam wanted snappy navigation, so the disc that crossed the screen on each page change was removed on 2026-12-17.
 
 ## Composition
 
