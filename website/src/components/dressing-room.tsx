@@ -69,8 +69,10 @@ function Piece({ slot, rack, side, active, onChoose }: {
   const tw = useTranslations();
   const piece = rack[slot];
   const hidden = piece === null;
-  const name = piece === undefined ? t("ownGear") : hidden ? tw("pieces.hidden") : piece.name;
+  const own = piece === undefined;
   const slotName = term(tw, "slot", SLOT_NAMES[slot]);
+  // An empty slot is named by the slot alone: fourteen "Your own gear" lines said one thing fourteen times.
+  const name = own ? slotName : hidden ? tw("pieces.hidden") : piece.name;
   return (
     <li>
       <button
@@ -79,15 +81,15 @@ function Piece({ slot, rack, side, active, onChoose }: {
         onClick={() => onChoose(slot)}
         className={cn("piece w-full", side === "left" ? "text-left" : "piece--right", active && "bg-surface-high")}
       >
-        <ItemRing icon={piece?.icon ?? null} slot={slot} quality={piece?.quality ?? null} size={52} hidden={hidden} empty={piece === undefined} />
-        <span className="block min-w-0 flex-1">
+        <ItemRing icon={piece?.icon ?? null} slot={slot} quality={piece?.quality ?? null} size={52} hidden={hidden} empty={own} />
+        <span className="piece__text block min-w-0 flex-1">
           <span
             className="piece__name"
             style={{ color: hidden ? "#1eff00" : piece ? qualityColour(piece.quality) : "var(--ink-dim)" }}
           >
             {name}
           </span>
-          <span className="piece__slot block">{slotName}</span>
+          {own ? <span className="sr-only">{t("ownGear")}</span> : <span className="piece__slot block">{slotName}</span>}
         </span>
       </button>
     </li>
@@ -221,7 +223,7 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
     <section className="studio" aria-label={t("label")}>
       <div className="studio__scene" style={{ backgroundImage: `url(${backdropFor("dressing-room")})` }} aria-hidden />
       <div className="studio__grid pt-5">
-        <ul className="flex flex-col gap-1.5">
+        <ul className="studio__rack">
           {LEFT.map((slot) => <Piece key={slot} slot={slot} rack={rack} side="left" active={slot === active} onChoose={choose} />)}
         </ul>
         <div className="studio__stage">
@@ -254,7 +256,7 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
             </div>
           )}
         </div>
-        <ul className="flex flex-col gap-1.5">
+        <ul className="studio__rack">
           {RIGHT.map((slot) => <Piece key={slot} slot={slot} rack={rack} side="right" active={slot === active} onChoose={choose} />)}
         </ul>
       </div>

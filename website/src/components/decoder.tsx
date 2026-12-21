@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
 import { toast } from "sonner";
 import { inspectCode, loadoutFor, saveLoadout, saveLoadoutPictured, type InspectResult, type SavedLoadout } from "@/app/actions";
 import { CopyButton } from "@/components/copy-button";
+import { ItemRing } from "@/components/item-icon";
 import { VisibilityChoice } from "@/components/loadout-visibility";
 import { LoadoutFacts, SlotList } from "@/components/outfit-breakdown";
 import { ScreenshotThumb } from "@/components/screenshot-thumb";
@@ -17,7 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { encodeOutfit } from "@/lib/codec/outfit";
 import { splitCode, type CodePicture } from "@/lib/codec/picture";
 import { WORLD_MODES, WORLD_ROWS } from "@/lib/codec/world";
-import { toCss } from "@/lib/domain";
+import { toCss, VISIBLE_SLOTS } from "@/lib/domain";
 import type { LoadoutState } from "@/lib/loadouts";
 import { reach } from "@/lib/reach";
 
@@ -204,13 +205,19 @@ function OutfitPanel({ result, code, removed, onRemove, carried, stored }: {
   );
 }
 
-/** Where a code's pieces appear, before one is pasted. */
+/** Where a code's pieces appear, before one is pasted: the slots a code fills, and where to find one. */
 function EmptyPanel() {
   const t = useTranslations("decoder");
   return (
     <section className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4" aria-label={t("holds")}>
       <h2 className="text-base">{t("noPieces")}</h2>
       <p className="text-sm text-ink-dim">{t("noPiecesLead")}</p>
+      <ul aria-hidden className="grid w-fit grid-cols-7 gap-1">
+        {VISIBLE_SLOTS.map((slot) => (
+          <li key={slot}><ItemRing icon={null} slot={slot} size={34} empty /></li>
+        ))}
+      </ul>
+      <Link href="/community-gallery" className="pill mt-auto self-start">{t("findOne")}</Link>
     </section>
   );
 }
@@ -358,7 +365,7 @@ export function Decoder({ initial = "", canPublish = false, signedIn = false, re
           spellCheck={false}
           aria-label={t("codeLabel")}
           aria-invalid={result?.kind === "error"}
-          placeholder="ECA1:c2xvdCAwIDI1OTMwNgpzbG90IDIgMTAwMTczMw..."
+          placeholder={t("placeholder")}
           onChange={(e) => change(e.target.value)}
           className="min-h-28 bg-surface font-mono text-xs leading-[18px] break-all"
         />
