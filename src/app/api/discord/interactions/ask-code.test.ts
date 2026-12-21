@@ -46,8 +46,6 @@ vi.mock("@/lib/discord-bot", () => ({
 vi.mock("@/lib/data/compress", () => ({
   compressScreenshot: async () => ({ full: Buffer.from("full"), thumb: Buffer.from("thumb"), small: Buffer.from("small") }),
 }));
-const granted: string[] = [];
-vi.mock("@/lib/discord-roles", () => ({ grantCreator: async (id: string) => void granted.push(id) }));
 const announced: string[] = [];
 vi.mock("@/lib/look-feed", () => ({ announceLook: async (look: { id: string }) => void announced.push(look.id) }));
 vi.mock("@/lib/data", () => ({ repository: { getOutfit: async (id: string) => ({ id }) } }));
@@ -110,7 +108,7 @@ beforeEach(() => {
   later = [];
   current = post();
   canPost = true;
-  for (const list of [asked, unasked, imported, removed, posted, granted, announced]) list.length = 0;
+  for (const list of [asked, unasked, imported, removed, posted, announced]) list.length = 0;
 });
 
 describe("Ask for the code", () => {
@@ -205,7 +203,6 @@ describe("the code its player gives", () => {
     const [look] = imported;
     expect(look).toMatchObject({ code: CODE, discordId: PLAYER, title: "Frost knight" });
     expect(look.gallery).toHaveLength(2);
-    expect(granted).toEqual([PLAYER]);
     expect(announced).toEqual([look.id]);
     // The request itself becomes the answer, with nothing left to press but the link.
     expect(answer.type).toBe(7);

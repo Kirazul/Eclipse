@@ -11,9 +11,8 @@ const settle = () => Promise.all(later.splice(0));
 let pick: { post: OutfitPost; votes: number } | null = null;
 vi.mock("@/lib/data", () => ({ repository: { lookOfTheWeek: async () => pick } }));
 
-// The roles' own tests cover Discord; here only who is crowned, and that creators sync.
+// The role's own tests cover Discord; here only who is crowned.
 const crowned: (string | null)[] = [];
-let synced = 0;
 let rolesFail = false;
 let rolesHang = false;
 const order: string[] = [];
@@ -24,7 +23,6 @@ vi.mock("@/lib/discord-roles", () => ({
     if (rolesFail) throw new Error("Discord is down");
     crowned.push(look);
   },
-  syncCreators: async () => (synced++, 0),
 }));
 
 let recorded = 0;
@@ -63,7 +61,6 @@ beforeEach(() => {
   pick = null;
   sent.length = 0;
   crowned.length = 0;
-  synced = 0;
   rolesFail = false;
   rolesHang = false;
   order.length = 0;
@@ -145,12 +142,11 @@ describe("the weekly Discord post", () => {
     expect(sent).toEqual([]);
   });
 
-  it("hands the Look of the Week role to the winner, and keeps creators' roles current", async () => {
+  it("hands the Look of the Week role to the winner", async () => {
     pick = { post, votes: 4 };
     await call("Bearer cron-secret");
     await settle();
     expect(crowned).toEqual([post.id]);
-    expect(synced).toBe(1);
   });
 
   it("records the win for its creator's profile badge", async () => {
@@ -190,7 +186,6 @@ describe("the weekly Discord post", () => {
     await call("Bearer wrong");
     await settle();
     expect(crowned).toEqual([]);
-    expect(synced).toBe(0);
   });
 
   it("still posts when the roles fail", async () => {
@@ -201,13 +196,13 @@ describe("the weekly Discord post", () => {
     await settle();
   });
 
-  it("keeps creators' roles current when the Look of the Week role fails, and logs it", async () => {
+  it("still records the win when the Look of the Week role fails, and logs it", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     rolesFail = true;
     pick = { post, votes: 4 };
     await call("Bearer cron-secret");
     await settle();
-    expect(synced).toBe(1);
+    expect(recorded).toBe(1);
     expect(logged).toHaveBeenCalled();
   });
 
