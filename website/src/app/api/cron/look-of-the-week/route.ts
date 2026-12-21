@@ -2,14 +2,13 @@ import { after } from "next/server";
 import { repository } from "@/lib/data";
 import { adminConfigured, recordLookOfTheWeek } from "@/lib/data/admin";
 import { AMBER, plain } from "@/lib/discord";
-import { crownLookOfTheWeek, syncCreators } from "@/lib/discord-roles";
+import { crownLookOfTheWeek } from "@/lib/discord-roles";
 import { wearIt } from "@/lib/look-feed";
 import { siteUrl } from "@/lib/site";
 
 // Called by Vercel's scheduler (vercel.json crons) every Monday. It posts the look of
 // the week to the community Discord through DISCORD_WEBHOOK_URL, records the win for its
-// creator's profile badge, moves the Look of the Week role to its player, and hands
-// Gallery Creator to everyone with a look. A quiet
+// creator's profile badge, and moves the Look of the Week role to its player. A quiet
 // week posts nothing and takes the role back: the site only shows what was recorded.
 
 /**
@@ -17,13 +16,11 @@ import { siteUrl } from "@/lib/site";
  * post is out, and each one's failure is logged without stopping the others.
  */
 async function roles(winner: string | null) {
-  const [crown, creators, record] = await Promise.allSettled([
+  const [crown, record] = await Promise.allSettled([
     crownLookOfTheWeek(winner),
-    syncCreators(),
     winner && adminConfigured() ? recordLookOfTheWeek() : null,
   ]);
   if (crown.status === "rejected") console.error("The Look of the Week role failed:", crown.reason);
-  if (creators.status === "rejected") console.error("The Gallery Creator roles failed:", creators.reason);
   if (record.status === "rejected") console.error("Recording the Look of the Week failed:", record.reason);
 }
 

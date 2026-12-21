@@ -35,8 +35,6 @@ vi.mock("@/lib/discord-bot", () => ({
 vi.mock("@/lib/data/compress", () => ({
   compressScreenshot: async () => ({ full: Buffer.from("full"), thumb: Buffer.from("thumb"), small: Buffer.from("small") }),
 }));
-const granted: string[] = [];
-vi.mock("@/lib/discord-roles", () => ({ grantCreator: async (id: string) => void granted.push(id) }));
 const announced: string[] = [];
 vi.mock("@/lib/look-feed", () => ({ announceLook: async (post: { id: string }) => void announced.push(post.id) }));
 vi.mock("@/lib/data", () => ({ repository: { getOutfit: async (id: string) => ({ id }) } }));
@@ -77,7 +75,7 @@ beforeEach(() => {
   racedTo = null;
   history = [];
   readable = true;
-  for (const list of [stored, removed, imported, granted, announced]) list.length = 0;
+  for (const list of [stored, removed, imported, announced]) list.length = 0;
 });
 
 describe("Add to Community Gallery", () => {
@@ -93,7 +91,6 @@ describe("Add to Community Gallery", () => {
     expect(stored[0]).toMatch(/-thumb\.avif$/);
     expect(stored[1]).toMatch(/-small\.avif$/);
     expect(stored[2]).toBe(look.gallery[0]);
-    expect(granted).toEqual([PLAYER]);
     expect(announced).toEqual([look.id]);
     expect(reply.flags).toBe(64);
     expect(reply.content).toContain(`${siteUrl}/community-gallery/${look.id}`);

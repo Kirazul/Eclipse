@@ -13,7 +13,6 @@ import { repository } from "@/lib/data";
 import { adminConfigured, recordCopy } from "@/lib/data/admin";
 import { COMMENT_REPORT_REASONS, REPORT_REASONS, type CommentReportReason, type ReportReason } from "@/lib/data/types";
 import { commentSchema } from "@/lib/comments";
-import { creatorOf, grantCreatorOfLook, recheckCreator } from "@/lib/discord-roles";
 import { CODE_MAX } from "@/lib/limits";
 import { announceLook } from "@/lib/look-feed";
 import { alertCommentReport, alertModerators } from "@/lib/moderation-alert";
@@ -62,7 +61,7 @@ export async function inspectCode(text: string): Promise<InspectResult> {
 /**
  * The one way a look is published: the schema, then the database (sign-in, public name,
  * the hourly limit, one public look per code, and the trigger that takes the set's
- * picture), then the Discord feed and the Creator role.
+ * picture), then the Discord feed.
  */
 async function publish(input: SubmitOutfit): Promise<Published> {
   const parsed = submitOutfitSchema.safeParse(input);
@@ -72,7 +71,6 @@ async function publish(input: SubmitOutfit): Promise<Published> {
   revalidateHub();
   const post = r.value;
   after(() => announceLook(post));
-  after(() => grantCreatorOfLook(post.id));
   return { ok: true, id: post.id };
 }
 
@@ -228,21 +226,17 @@ function revalidateHub() {
 }
 
 export async function deleteLook(id: string) {
-  // Read before the look goes: afterwards nothing says whose it was.
-  const player = await creatorOf(id).catch(() => null);
   const r = await repository.deleteOutfit(id);
   if (r.ok) {
     revalidateHub();
     revalidatePath(`/community-gallery/${id}`);
-    after(() => recheckCreator(player));
   }
   return said(r);
 }
 
 /**
  * The author's own look out of the Community Gallery, or back in. It keeps its date and
- * votes, so a look shown again stands where it stood, not on top. Gallery Creator
- * follows: a player whose looks are all private has none that others can see.
+ * votes, so a look shown again stands where it stood, not on top.
  */
 export async function setLookPrivate(id: string, isPrivate: boolean) {
   if (typeof isPrivate !== "boolean") return said({ ok: false as const, error: "That look could not be changed." });
@@ -255,10 +249,6 @@ async function showOrHide(id: string, isPrivate: boolean) {
     revalidateHub();
     revalidatePath(`/community-gallery/${id}`);
     revalidatePath("/loadouts");
-    after(async () => {
-      if (isPrivate) await recheckCreator(await creatorOf(id).catch(() => null));
-      else await grantCreatorOfLook(id);
-    });
   }
   return r;
 }

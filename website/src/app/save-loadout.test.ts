@@ -10,7 +10,6 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/look-feed", () => ({ announceLook: vi.fn() }));
-vi.mock("@/lib/discord-roles", () => ({ creatorOf: vi.fn(), grantCreatorOfLook: vi.fn(), recheckCreator: vi.fn() }));
 vi.mock("@/lib/moderation-alert", () => ({ alertCommentReport: vi.fn(), alertModerators: vi.fn() }));
 vi.mock("@/lib/data/admin", () => ({ adminConfigured: () => false, recordCopy: vi.fn() }));
 
