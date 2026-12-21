@@ -39,7 +39,7 @@ export function LookPieces({ resolved }: { resolved: ResolvedOutfit }) {
                 ) : (
                   <HoverLink
                     href={`/community-gallery?item=${s.item}`}
-                    className="block truncate text-sm font-medium underline-offset-2 hover:underline"
+                    className="block truncate text-sm leading-6 font-medium underline-offset-2 hover:underline"
                     style={{ color: qualityColour(s.quality) }}
                     title={t("everyLook", { name })}
                   >

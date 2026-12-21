@@ -1,6 +1,9 @@
 import { useTranslations } from "next-intl";
 import { HubTitle } from "@/components/hub";
 
+// Every skeleton page is at least a screen tall (min-h-svh), so the footer starts below
+// the fold and is not pushed down, a layout shift, when the page streams in.
+
 /** A grid of look cards in outline, as the Community Gallery and a creator's page lay them out. */
 function LookCardsSkeleton() {
   return (
@@ -47,7 +50,7 @@ export function LookSkeleton() {
 export function WardrobeSkeleton() {
   const t = useTranslations("loading");
   return (
-    <main id="main" className="wrap flex animate-pulse flex-col gap-5 py-10" role="status" aria-label={t("gallery")}>
+    <main id="main" className="wrap min-h-svh flex animate-pulse flex-col gap-5 py-10" role="status" aria-label={t("gallery")}>
       <div className="h-16 w-2/3 rounded-lg bg-surface" />
       <div className="h-10 w-full rounded-lg bg-surface" />
       <LookCardsSkeleton />
@@ -59,7 +62,7 @@ export function WardrobeSkeleton() {
 export function CreatorSkeleton() {
   const t = useTranslations("loading");
   return (
-    <main id="main" className="wrap flex animate-pulse flex-col gap-5 py-10" role="status" aria-label={t("creator")}>
+    <main id="main" className="wrap min-h-svh flex animate-pulse flex-col gap-5 py-10" role="status" aria-label={t("creator")}>
       <div className="flex flex-col gap-2">
         <div className="h-9 w-64 max-w-full rounded-md bg-surface" />
         <div className="h-4 w-56 max-w-full rounded-md bg-surface" />
@@ -77,7 +80,7 @@ export function LoadoutsSkeleton() {
   const t = useTranslations("loading");
   const th = useTranslations("hub");
   return (
-    <main id="main" className="wrap flex flex-col gap-8 py-10">
+    <main id="main" className="wrap min-h-svh flex flex-col gap-8 py-10">
       <HubTitle title={th("loadouts")} blurb={th("loadoutsBlurb")} as="div" />
       <div className="flex animate-pulse flex-col gap-8" role="status" aria-label={t("loadouts")}>
         <div className="flex flex-col gap-3">
@@ -111,7 +114,7 @@ export function LoadoutsSkeleton() {
 export function SetSkeleton() {
   const t = useTranslations("loading");
   return (
-    <main id="main" className="wrap flex animate-pulse flex-col gap-6 py-10" role="status" aria-label={t("loadout")}>
+    <main id="main" className="wrap min-h-svh flex animate-pulse flex-col gap-6 py-10" role="status" aria-label={t("loadout")}>
       <div className="h-5 w-24 rounded-md bg-surface" />
       <div className="flex flex-col gap-2">
         <div className="h-10 w-72 max-w-full rounded-md bg-surface" />
