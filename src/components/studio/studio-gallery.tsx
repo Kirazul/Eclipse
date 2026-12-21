@@ -44,7 +44,7 @@ export function StudioGallery({ images, title }: { images: string[]; title: stri
       }}
     >
       <div className="gallery__frame">
-        <Image src={src} alt="" aria-hidden fill unoptimized sizes={SIZES} className="gallery__fill" />
+        <Image src={src} alt="" aria-hidden fill unoptimized loading="eager" sizes={SIZES} className="gallery__fill" />
         <Image
           src={src}
           alt={count > 1 ? t("nth", { title, index: index + 1, count }) : t("one", { title })}
