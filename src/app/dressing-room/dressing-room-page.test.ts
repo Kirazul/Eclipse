@@ -49,9 +49,11 @@ describe("a look opened from the Wardrobe", () => {
 describe("the dressing room page", () => {
 
   it("offers every slot that shows on a character, and only those", () => {
-    // Each slot is a button named by what it shows: the piece, then the slot's name.
-    for (const slot of VISIBLE_SLOTS) expect(html).toContain(`<span class="piece__slot block">${SLOT_NAMES[slot]}</span>`);
-    expect(html).not.toContain('<span class="piece__slot block">Neck</span>');
+    // Each slot is a button named by what it shows: an empty one by the slot's name alone.
+    for (const slot of VISIBLE_SLOTS) expect(html).toMatch(new RegExp(`class="piece__name"[^>]*>${SLOT_NAMES[slot]}</span>`));
+    expect(html).not.toMatch(/class="piece__name"[^>]*>Neck</);
+    // "Your own gear" is said once for the screen reader per slot, not shown fourteen times.
+    expect(html).not.toContain('<span class="piece__slot block">');
   });
 
   it("offers the game's sets, but opens with none on the rack", () => {
