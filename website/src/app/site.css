@@ -485,6 +485,8 @@ button[aria-pressed="true"]:hover { box-shadow: inset 0 0 0 1px rgba(232, 144, 4
   margin-top: 0.9rem;
   font-size: 0.9rem;
   color: var(--ink-dim);
+  /* It sits on the bright middle of the art: a soft shadow keeps it readable. */
+  text-shadow: 0 1px 0.6rem rgba(0, 0, 0, 0.85);
   transition: color 0.2s var(--ease);
 }
 .hero__community:hover { color: var(--ink); }
@@ -509,6 +511,8 @@ button[aria-pressed="true"]:hover { box-shadow: inset 0 0 0 1px rgba(232, 144, 4
    ========================================================================== */
 
 .section { padding: clamp(4rem, 10vh, 6.5rem) 0; }
+/* The footer's wordmark brings its own space above it. */
+.landing > .section:last-child { padding-bottom: clamp(1.5rem, 4vh, 2.5rem); }
 .section__head { max-width: 40rem; margin-bottom: clamp(2.5rem, 6vh, 3.75rem); }
 .section__head--center { margin-left: auto; margin-right: auto; text-align: center; }
 .section__head h2,
@@ -749,7 +753,7 @@ button.slink { width: 100%; font: inherit; color: inherit; text-align: start; cu
 }
 .foot__inner { padding-top: 2rem; border-top: 1px solid var(--line); margin-top: clamp(1.5rem, 3vw, 2.5rem); }
 .foot__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
-.foot .brand { font-size: 0.95rem; }
+.foot .brand { font-size: 0.95rem; min-height: 1.75rem; }
 .foot .brand img { width: 1.5rem; height: 1.5rem; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; }
 .foot nav a, .foot nav button { display: inline-flex; align-items: center; min-height: 1.75rem; font-size: 0.9rem; color: var(--ink-dim); transition: color 0.2s var(--ease); }
