@@ -4,7 +4,6 @@ import { repository } from "@/lib/data";
 import { importDiscordLook, removeScreenshots, storeScreenshot } from "@/lib/data/admin";
 import { compressScreenshot } from "@/lib/data/compress";
 import { download } from "@/lib/discord-bot";
-import { grantCreator } from "@/lib/discord-roles";
 import { announceLook } from "@/lib/look-feed";
 import { smallOf, thumbOf } from "@/lib/screenshots";
 import type { ShowcaseLook } from "@/lib/showcase-post";
@@ -67,6 +66,6 @@ export async function addShowcaseLook(look: ShowcaseLook): Promise<Added> {
   revalidatePath("/community-gallery");
   revalidatePath("/");
   const post = await repository.getOutfit(id);
-  await Promise.allSettled([grantCreator(look.discordId), post ? announceLook(post) : null]);
+  if (post) await announceLook(post).catch(() => {});
   return { status: "added", id };
 }
