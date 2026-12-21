@@ -198,7 +198,7 @@ export function OutfitPoster({ post, eager = false }: { post: OutfitPost; eager?
               <ItemRing key={p.slot} icon={p.icon} slot={p.slot} quality={p.quality} size={38} hidden={p.item === 0} />
             ))}
           </div>
-          <h3 className="font-serif text-lg leading-tight font-normal tracking-[-0.01em]">{post.title}</h3>
+          <h3 className="line-clamp-2 font-serif text-base leading-tight font-normal tracking-[-0.01em] sm:text-lg">{post.title}</h3>
           <p className="truncate text-xs text-ink-dim">{line || post.categories.map((c) => term(t, "category", c)).join(", ")}</p>
           {/* Rows animate from 0fr to 1fr, so the panel grows to its own height without a fixed max-height. */}
           <div className="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-200 group-hover:grid-rows-[1fr] group-hover:opacity-100 group-focus-visible:grid-rows-[1fr] group-focus-visible:opacity-100">
@@ -231,7 +231,7 @@ export function OutfitPoster({ post, eager = false }: { post: OutfitPost; eager?
       </HoverLink>
       {/* Stacked: side by side they overlap on a phone's two-column grid. */}
       <div className="absolute top-2.5 right-2.5 z-10 flex flex-col items-end gap-1.5">
-        <CopyButton code={post.code} look={post.id} picture={capture} />
+        <CopyButton code={post.code} look={post.id} picture={capture} compact />
         {post.upvotes !== null && <UpvoteButton id={post.id} count={post.upvotes} hideZero className="bg-surface/85 text-ink backdrop-blur-sm" />}
       </div>
     </article>

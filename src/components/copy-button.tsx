@@ -22,6 +22,7 @@ export function CopyButton({
   className,
   picture,
   pictureBytes,
+  compact = false,
 }: {
   code: string;
   /** The look this code belongs to, so the copy counts toward its card. */
@@ -35,6 +36,8 @@ export function CopyButton({
   picture?: string;
   /** The picture's bytes, where the page already holds them: a code pasted with its picture. */
   pictureBytes?: Uint8Array | null;
+  /** On a phone, the icon alone: a full label covered the top of a two-column card. Its name stays for screen readers. */
+  compact?: boolean;
 }) {
   const t = useTranslations("copy");
   const text = label ?? t("label");
@@ -70,10 +73,10 @@ export function CopyButton({
       variant={variant}
       onClick={copy}
       aria-label={copied ? t("copied") : text}
-      className={cn("nums min-w-28 gap-1.5", className)}
+      className={cn("nums min-w-28 gap-1.5", compact && "max-sm:size-8 max-sm:min-w-0 max-sm:px-0", className)}
     >
       {copied ? <Check className="size-4" strokeWidth={2} /> : <Copy className="size-4" strokeWidth={1.5} />}
-      {copied ? t("copied") : text}
+      <span className={cn(compact && "max-sm:sr-only")}>{copied ? t("copied") : text}</span>
     </Button>
   );
 }

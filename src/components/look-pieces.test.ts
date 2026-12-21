@@ -31,6 +31,13 @@ describe("a look's pieces", () => {
     expect(html).toContain("Hidden");
   });
 
+  it("puts every hidden slot in one row, and counts only the pieces worn", () => {
+    const html = render([piece(0), piece(2, { item: 0, name: null }), piece(14, { item: 0, name: null }), piece(8, { item: 0, name: null })]);
+    expect(html.match(/>Hidden</g)).toHaveLength(1);
+    expect(html.match(/<li/g)).toHaveLength(2);
+    expect(html).toMatch(/Pieces[^<]*<[^>]*>1</);
+  });
+
   it("links each worn piece to every look that wears it", () => {
     expect(render([piece(0)])).toContain('href="/community-gallery?item=40000"');
   });
