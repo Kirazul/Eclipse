@@ -5,7 +5,7 @@
  */
 import { LoopOnce, LoopRepeat, type AnimationAction, type AnimationClip } from "three";
 import { CROSSFADE_S, TPOSE } from "../constants";
-import { jumpIndex, nextStep, reindex, startChain, stepLoop, type Chain } from "../logic/chain";
+import { jumpIndex, nextStep, startChain, stepLoop, type Chain } from "../logic/chain";
 import { clipCycle, neighbourClipIds, nextClipId, previousClipId } from "../logic/clipOrder";
 import { isAbort } from "../net/fetchPack";
 import { $clipLoading, $currentClip, $error, $paused, $playlist, $timeScale } from "../stores";
@@ -249,30 +249,6 @@ export class ClipDirector {
     return this.playChain(clips, loopEntire, kind, jumpIndex(oneBased, clips.length));
   }
 
-  updatePlaylist(clips: string[]): void {
-    if (clips.length < 2) return;
-    if (!this.chain || this.chain.kind !== "playlist") {
-      void this.playChain(clips, true, "playlist");
-      return;
-    }
-    const kept = reindex(this.chain, clips, this.current ? this.currentId : null);
-    if (!kept) {
-      void this.playChain(clips, true, "playlist");
-      return;
-    }
-    this.chain = kept;
-    $playlist.set(clips);
-  }
-
-  stopChain(): void {
-    this.clearChain();
-    const a = this.current;
-    if (a) {
-      a.setLoop(LoopRepeat, Infinity);
-      a.clampWhenFinished = false;
-    }
-  }
-
   // --- Prefetch -----------------------------------------------------------
 
   private schedulePrefetch(): void {
@@ -316,10 +292,6 @@ export class ClipDirector {
     m.timeScale = scales[(scales.indexOf(m.timeScale) + 1) % scales.length]!;
     $timeScale.set(m.timeScale);
     this.setPaused(false);
-  }
-
-  duration(): number {
-    return this.current?.getClip().duration ?? 0;
   }
 
   time(): number {

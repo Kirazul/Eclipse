@@ -98,12 +98,6 @@ export function depthRange(cameraDistance: number, radius: number): { near: numb
   return { near, far: Math.max(far, near + 1) };
 }
 
-/** Depth step in world units at `distance` on a 24-bit buffer. Smaller is safer. */
-export function depthResolution(near: number, far: number, distance: number): number {
-  const scale = (1 / near - 1 / far) / 2 ** 24;
-  return distance * distance * scale;
-}
-
 export interface ShadowFit {
   /** Half extent of the orthographic frustum, a whole number of texels. */
   half: number;

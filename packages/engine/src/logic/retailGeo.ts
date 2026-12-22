@@ -17,9 +17,6 @@ export const PAD = { keepFoot: 1, chest: 2, glove: 4, kind0: 8, kind1: 16 } as c
 /** Component flags: 0x20 the chest suppresses the legs, 0x40 a guild tabard. */
 export const COMP_FLAGS = { legsOff: 0x20, guild: 0x40 } as const;
 
-/** Regions an item paints: bit r = component section r. */
-export const SECTION = { armUpper: 0, armLower: 1, hand: 2, torsoUpper: 3, torsoLower: 4, legUpper: 5, legLower: 6, foot: 7 } as const;
-
 export interface GeoSlot {
   worn: boolean;
   /** GeosetGroup[0..5]. */
@@ -185,7 +182,6 @@ export function helmGroupValue(group: number, has: (id: number) => boolean, chos
 
 /** Item display flags that pose a hand item (retail 0x10006EE80, Eclipse HandPose.h). */
 export const HAND_FLAGS = { mirrorMain: 0x400, mirrorOff: 0x100, mirrorSheathed: 0x800, flipSheathed: 0x1000 } as const;
-export const SHEATH_POINTS: readonly number[] = [26, 27, 28, 30, 31, 32, 33];
 
 /**
  * The transform a hand item takes on its attachment. Retail negates its Y row to

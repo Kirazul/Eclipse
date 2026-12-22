@@ -2,18 +2,15 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FrameStatsRing } from "../src/logic/frameStats";
-import { boundarySize, depthRange, depthResolution, filterOutlierBoxes, fitShadow, frameStyle, iqrLimits } from "../src/logic/framing";
-import { resolveShortcut } from "../src/logic/keyboard";
+import { boundarySize, depthRange, filterOutlierBoxes, fitShadow, frameStyle, iqrLimits } from "../src/logic/framing";
 import { anisotropyFor, effectiveTier, isSoftwareRenderer, pixelRatioFor } from "../src/logic/gpuTier";
 import { clipCycle, defaultClipId, neighbourClipIds, nextClipId, playableClips, previousClipId } from "../src/logic/clipOrder";
-import { jumpIndex, nextStep, reindex, startChain, stepLoop } from "../src/logic/chain";
+import { jumpIndex, nextStep, startChain, stepLoop } from "../src/logic/chain";
 import { ByteProgress } from "../src/logic/progress";
 import { GeosetLook, outfitGeosets } from "../src/logic/geosets";
 import { COMP, EMPTY_SLOT, HAND_FLAGS, SLOTS, geosetValues, handPose, resolveValue, type GeoSlot } from "../src/logic/retailGeo";
-import { DEFAULT_SECTIONS, componentSlot, slotView } from "../src/logic/slots";
+import { DEFAULT_SECTIONS, componentSlot } from "../src/logic/slots";
 import { batchProgram, batchRenderOrder, blendState, pixelProgram, vertexProgram } from "../src/wow/programs";
-import { blendTexel } from "../src/wow/compositeMath";
 import { FxRuntime, compileKeys, compileTrack, sampleTrack, type FxTarget } from "../src/wow/fx";
 import { boneIndex, unbakeTranslations } from "../src/logic/pivots";
 import type { ClipEntry, FxData, SubmeshExtras } from "@eclipse/format";
@@ -22,45 +19,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const fixture = <T>(name: string): T => JSON.parse(readFileSync(join(here, "fixtures", name), "utf8")) as T;
 
 const box = (min: number[], max: number[]) => ({ min: min as never, max: max as never });
-
-describe("frame stats", () => {
-  it("returns Khada's fields and his percentile formula", () => {
-    const ring = new FrameStatsRing();
-    expect(ring.read()).toBeNull();
-    let t = 1000;
-    ring.sample(t);
-    for (let i = 1; i <= 100; i++) {
-      t += i;
-      ring.sample(t);
-    }
-    const s = ring.read()!;
-    expect(s.count).toBe(100);
-    expect(s.renderer).toBe("webgl");
-    expect(s.minMs).toBe(1);
-    expect(s.maxMs).toBe(100);
-    expect(s.p50Ms).toBe(51);
-    expect(s.p90Ms).toBe(91);
-    expect(s.p99Ms).toBe(100);
-    expect(s.meanMs).toBeCloseTo(50.5, 3);
-    expect(s.fps).toBeCloseTo(1000 / 50.5, 3);
-  });
-  it("ignores gaps of a second or more and wraps at 3600", () => {
-    const ring = new FrameStatsRing();
-    ring.sample(100);
-    ring.sample(1100);
-    expect(ring.read()).toBeNull();
-    ring.sample(1110);
-    expect(ring.read()!.count).toBe(1);
-    let t = 2000;
-    for (let i = 0; i < 4000; i++) ring.sample((t += 16));
-    expect(ring.read()!.count).toBe(3600);
-    ring.gap();
-    ring.sample(t + 5000);
-    expect(ring.read()!.count).toBe(3600);
-    ring.reset();
-    expect(ring.read()).toBeNull();
-  });
-});
 
 describe("framing", () => {
   it("IQR x 50 drops only the far outlier", () => {
@@ -99,15 +57,6 @@ describe("framing", () => {
     expect(l.padding.paddingTop).toBe(0.3);
     expect(l.azimuth).toBeCloseTo((-15 * Math.PI) / 180, 10);
   });
-  it("the per-model depth range is far finer than the fixed .1 / 100", () => {
-    const { near, far } = depthRange(15, 1.2);
-    expect(near).toBeGreaterThan(10);
-    expect(far).toBeLessThan(25);
-    const fixed = depthResolution(0.1, 100, 15);
-    const ours = depthResolution(near, far, 15);
-    expect(fixed).toBeGreaterThan(1e-4);
-    expect(fixed / ours).toBeGreaterThan(100);
-  });
   it("close up, the range still contains the camera's reach", () => {
     expect(depthRange(0.8, 1.2).near).toBe(0.1);
     expect(depthRange(79, 1).far).toBe(85);
@@ -131,30 +80,6 @@ describe("framing", () => {
     const f = fitShadow(box([-1, 0, -1.3], [1, 2, -0.7]), [8, 18, 4], 4096);
     expect(f.half).toBeGreaterThan(1);
     expect(f.far).toBeGreaterThan(20);
-  });
-});
-
-describe("keyboard", () => {
-  const key = (code: string, o: Partial<Parameters<typeof resolveShortcut>[0]> = {}) =>
-    resolveShortcut({ code, ctrlKey: false, metaKey: false, altKey: false, targetTag: "BODY", ignoreArrows: false, ...o });
-  it("follows the table, with the arrows as labelled", () => {
-    expect(key("KeyP")).toBe("pause");
-    expect(key("KeyK")).toBe("pause");
-    expect(key("KeyT")).toBe("timeScale");
-    expect(key("ArrowLeft")).toBe("previous");
-    expect(key("ArrowRight")).toBe("next");
-    expect(key("Comma")).toBe("stepBack");
-    expect(key("Period")).toBe("stepForward");
-    expect(key("KeyF")).toBe("fullscreen");
-    expect(key("KeyP", { altKey: true })).toBe("png");
-    expect(key("KeyQ")).toBeNull();
-  });
-  it("stays out of inputs, and off with Ctrl or Cmd", () => {
-    for (const tag of ["INPUT", "TEXTAREA", "SELECT", "LI", "input"]) expect(key("KeyP", { targetTag: tag })).toBeNull();
-    expect(key("KeyK", { ctrlKey: true })).toBeNull();
-    expect(key("KeyK", { metaKey: true })).toBeNull();
-    expect(key("ArrowLeft", { ignoreArrows: true })).toBeNull();
-    expect(key("KeyP", { ignoreArrows: true })).toBe("pause");
   });
 });
 
@@ -238,13 +163,6 @@ describe("chains", () => {
     expect(jumpIndex(0, 3)).toBe(2);
     expect(jumpIndex(-1, 3)).toBe(1);
   });
-  it("re-indexes a playlist without restarting, or asks for a restart", () => {
-    const pl = startChain(["a", "b", "c"], { loopEntire: true, kind: "playlist" });
-    expect(reindex(pl, ["a", "x"], "a")!.index).toBe(1);
-    expect(reindex(pl, ["x", "a"], "a")!.index).toBe(2);
-    expect(reindex(pl, ["x", "y"], "a")).toBeNull();
-    expect(reindex(pl, ["x", "y"], null)).toBeNull();
-  });
 });
 
 describe("byte progress", () => {
@@ -268,19 +186,6 @@ describe("byte progress", () => {
 
 describe("geoset look", () => {
   const ids = new Set([0, 1, 2, 401, 402, 501, 502, 1301, 1302, 1303, 802, 1102, 2001]);
-  it("starts at the default look; setGeoset swaps within the group", () => {
-    const look = new GeosetLook([0, 1, 401, 1301], ids);
-    look.set(4, 2);
-    expect(look.has(402)).toBe(true);
-    expect(look.has(401)).toBe(false);
-    expect(look.has(1301)).toBe(true);
-    look.set(0, 2);
-    expect(look.has(2)).toBe(true);
-    expect(look.has(1)).toBe(false);
-    expect(look.has(0), "the bare body stays through hair changes").toBe(true);
-    expect(look.valueIn(0)).toBe(2);
-    expect(look.valueIn(50)).toBe(-1);
-  });
   it("nothing worn: exactly the body's own look", () => {
     const look = new GeosetLook([0, 1, 401, 1301], ids);
     const slots = Array.from({ length: SLOTS }, () => EMPTY_SLOT);
@@ -337,16 +242,6 @@ describe("retail geoset rules, held to Eclipse's Python twin", () => {
 });
 
 describe("slots", () => {
-  const bounds = { min: [-0.6, 0, -0.2] as [number, number, number], max: [0.6, 2, 0.2] as [number, number, number] };
-  it("frames the head low of centre, the back from behind, the feet at the floor", () => {
-    const head = slotView("head", bounds);
-    expect(head.max[1]).toBeLessThan(2);
-    expect(head.min[1]).toBeGreaterThan(1.4);
-    expect(head.max[0] - head.min[0]).toBeCloseTo(0.6, 8);
-    expect(slotView("back", bounds).azimuth).toBeCloseTo(Math.PI, 10);
-    expect(slotView("feet", bounds).min[1]).toBe(0);
-    expect(slotView("mainhand", bounds).max[1]).toBe(2);
-  });
   it("maps slots to the rules' component numbers", () => {
     expect(componentSlot("chest")).toBe(COMP.chest);
     expect(componentSlot("waist")).toBe(COMP.belt);
@@ -404,22 +299,6 @@ describe("programs, held to Eclipse's retail_programs.py", () => {
     expect(batchRenderOrder(1, 0)).toBeLessThan(batchRenderOrder(1, 1));
     expect(batchRenderOrder(100, 4000, 0)).toBeLessThan(batchRenderOrder(-100, 0, 1));
     expect(batchRenderOrder(-128, 0)).toBe(0);
-  });
-});
-
-describe("composite math", () => {
-  it("copy, alpha, multiply, overlay, screen as blend_into does them", () => {
-    const d = [0.5, 0.5, 0.5, 1] as const;
-    const s = [1, 0, 0, 0.5] as const;
-    expect(blendTexel(d, s, 0)).toEqual([1, 0, 0, 0.5]);
-    expect(blendTexel(d, s, 9)).toEqual([0.75, 0.25, 0.25, 1]);
-    expect(blendTexel(d, s, 15)).toEqual([0.75, 0.25, 0.25, 0.75]);
-    expect(blendTexel(d, s, 4)[3]).toBeCloseTo(0.25 + 1 * 0.5, 8);
-    const screen = blendTexel(d, [1, 1, 1, 1], 7);
-    expect(screen).toEqual([1, 1, 1, 1]);
-    const overlayDark = blendTexel(d, [0.25, 0.25, 0.25, 1], 6);
-    expect(overlayDark[0]).toBeCloseTo(0.25, 8);
-    expect(() => blendTexel(d, s, 3)).toThrow();
   });
 });
 
