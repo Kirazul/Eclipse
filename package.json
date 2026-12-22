@@ -49,6 +49,7 @@
     "@types/three": "^0.187.0",
     "eslint": "^9",
     "eslint-config-next": "15.5.28",
+    "fast-check": "5.0.1",
     "supabase": "^2.122.0",
     "tailwindcss": "^4",
     "typescript": "^5",
