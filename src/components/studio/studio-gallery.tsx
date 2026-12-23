@@ -87,7 +87,7 @@ export function StudioGallery({ images, title }: { images: string[]; title: stri
               aria-current={i === index}
               onClick={() => setIndex(i)}
             >
-              <ScreenshotThumb src={image} sizes="4rem" className="object-cover" />
+              <ScreenshotThumb src={image} sizes="4rem" className="object-cover object-top" />
             </button>
           ))}
         </div>

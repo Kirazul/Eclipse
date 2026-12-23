@@ -247,7 +247,7 @@ function TopLook({ post }: { post: OutfitPost }) {
     >
       <div className="relative aspect-[16/10] max-w-full border-b border-line bg-void md:border-r md:border-b-0">
         {shot ? (
-          <Image src={thumbOf(shot)} alt="" fill unoptimized sizes="(max-width: 768px) 100vw, 55vw" className="object-cover" />
+          <Image src={thumbOf(shot)} alt="" fill unoptimized sizes="(max-width: 768px) 100vw, 55vw" className="object-cover object-top" />
         ) : (
           <>
             <Image src={cardBackdropFor(post.id)} alt="" fill unoptimized sizes="55vw" className="object-cover opacity-40" />
