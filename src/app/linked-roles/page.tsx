@@ -16,7 +16,7 @@ const NOTES = { ok: "ok", "no-account": "noAccount", failed: "failed", off: "off
 export default async function LinkedRolesPage({ searchParams }: Props) {
   const t = await getTranslations("linkedRoles");
   const { status } = await searchParams;
-  const note = status && status in NOTES ? NOTES[status as keyof typeof NOTES] : null;
+  const note = status && Object.hasOwn(NOTES, status) ? NOTES[status as keyof typeof NOTES] : null;
   const on = linkedRolesConfigured();
 
   return (
