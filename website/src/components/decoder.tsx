@@ -32,6 +32,17 @@ export interface RemixOf {
   author: string | null;
 }
 
+/** Drawn straight from the code's bytes, so it shows before the server has said anything. */
+function CarriedPicture({ picture, alt }: { picture: CodePicture; alt: string }) {
+  const draw = useCallback((img: HTMLImageElement) => {
+    const url = URL.createObjectURL(new Blob([picture.bytes as BlobPart], { type: picture.type }));
+    img.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [picture]);
+  // eslint-disable-next-line @next/next/no-img-element -- the bytes the code carried, drawn from memory
+  return <img ref={draw} alt={alt} className="absolute inset-0 size-full object-cover object-top" />;
+}
+
 /**
  * Keeping a pasted look: its one picture, a name, private or public, and one button.
  * `state` is null until the account's own copy of the look has been looked up, and
@@ -56,17 +67,6 @@ function KeepForm({ code, state, carried, signedIn, remixOf, onSaved }: {
   const name = nameChoice ?? state?.name ?? "";
   // Public needs a picture: the loadout's own, or the one its code carried.
   const canBePublic = (state?.canBePublic ?? false) || carried !== null;
-  // Drawn straight from the code's bytes, so it shows before the server has said anything.
-  const [carriedUrl, setCarriedUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!carried) {
-      setCarriedUrl(null);
-      return;
-    }
-    const url = URL.createObjectURL(new Blob([carried.bytes as BlobPart], { type: carried.type }));
-    setCarriedUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [carried]);
   const isPublic = (publicChoice ?? state?.isPublic ?? false) && canBePublic;
   // What the last press did, for the code it did it to.
   const [saved, setSaved] = useState<({ code: string } & SavedLoadout) | null>(null);
@@ -110,14 +110,7 @@ function KeepForm({ code, state, carried, signedIn, remixOf, onSaved }: {
         // The code's own picture first, then the account's, then the Gallery's of the same look.
         <div className="relative mx-auto aspect-[4/5] w-full max-w-sm overflow-hidden rounded-md border border-line">
           {carried ? (
-            carriedUrl && (
-              // eslint-disable-next-line @next/next/no-img-element -- the bytes the code carried, drawn from memory
-              <img
-                src={carriedUrl}
-                alt={t("pictureAlt", { name: name || t("thisLoadout") })}
-                className="absolute inset-0 size-full object-cover object-top"
-              />
-            )
+            <CarriedPicture picture={carried} alt={t("pictureAlt", { name: name || t("thisLoadout") })} />
           ) : state?.picture && (
             <ScreenshotThumb
               src={state.picture}
@@ -288,6 +281,7 @@ export function Decoder({ initial = "", canPublish = false, signedIn = false, re
     const split = splitCode(next);
     const look = next.includes("~") ? split.look : next;
     setText(look);
+    if (!look.trim()) setResult(null);
     // A picture is of the look it came with: it goes when the look in the box changes.
     setHeld((was) => (split.picture ? { look, picture: split.picture } : was && was.look === look.trim() ? was : null));
     setRemoved([]);
@@ -309,36 +303,38 @@ export function Decoder({ initial = "", canPublish = false, signedIn = false, re
   const pasted = removed.length === 0 ? text.trim() : undefined;
   const state = found && found.code === code ? found.state : untouched ? saved : null;
 
-  const lookUp = useCallback(async (of: string, pasted?: string) => {
-    try {
-      const next = await loadoutFor(of, pasted);
-      setFound({ code: of, state: next });
-    } catch {
-      // The form keeps what it had: a press will say what is wrong.
-    }
+  const lookUp = useCallback((of: string, pasted?: string) => {
+    loadoutFor(of, pasted).then(
+      (next) => setFound({ code: of, state: next }),
+      () => { /* The form keeps what it had: a press will say what is wrong. */ },
+    );
   }, []);
 
   useEffect(() => {
-    if (!text.trim()) {
-      setResult(null);
-      return;
-    }
+    if (!text.trim()) return;
+    // An answer that lands after the box changed is about a code that is no longer in it.
+    let wanted = true;
     const handle = setTimeout(() => start(async () => {
+      let next: InspectResult;
       try {
-        setResult(await inspectCode(text));
+        next = await inspectCode(text);
       } catch {
-        setResult({ kind: "error", error: unreachable });
+        next = { kind: "error", error: unreachable };
       }
+      if (wanted) setResult(next);
     }), 150);
-    return () => clearTimeout(handle);
+    return () => {
+      wanted = false;
+      clearTimeout(handle);
+    };
   }, [text, unreachable]);
 
   // The account's copy is looked up when the code changes, and again whenever the player
   // comes back to this window: the picture arrives while they are in the game.
   useEffect(() => {
     if (!canPublish || !signedIn || !code) return;
-    void lookUp(code, pasted);
-    const back = () => void lookUp(code, pasted);
+    lookUp(code, pasted);
+    const back = () => lookUp(code, pasted);
     window.addEventListener("focus", back);
     return () => window.removeEventListener("focus", back);
   }, [canPublish, signedIn, code, pasted, lookUp]);
@@ -352,7 +348,7 @@ export function Decoder({ initial = "", canPublish = false, signedIn = false, re
   }
 
   function kept() {
-    if (code) void lookUp(code, pasted);
+    if (code) lookUp(code, pasted);
     router.refresh();
   }
 

@@ -6,7 +6,7 @@ import { Avatar } from "@/components/avatar";
 import { CommentActions, CommentsViewer } from "@/components/comment-actions";
 import { CommentForm } from "@/components/comment-form";
 import { CommentScroller } from "@/components/comment-scroller";
-import { ago } from "@/lib/ago";
+import { ago, requestTime } from "@/lib/ago";
 import { sizedAvatar } from "@/lib/avatar";
 import type { LookComment } from "@/lib/data/types";
 import { COMMENTS_PER_PAGE } from "@/lib/limits";
@@ -106,7 +106,7 @@ export async function LookComments({ comments, total, beside, outfitId, page = 1
   caption: Caption | null;
 }) {
   const t = await getTranslations("comments");
-  const now = Date.now();
+  const now = requestTime();
   // Plain links, as the Gallery's pages are, so they work without JavaScript.
   const pageHref = (to: number) => `/community-gallery/${outfitId}${to > 1 ? `?comments=${to}` : ""}#comments`;
   const older = total > page * COMMENTS_PER_PAGE;

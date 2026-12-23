@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import Image from "next/image";
-import { useDeferredValue, useEffect, useState } from "react";
+import { useDeferredValue, useState, useSyncExternalStore } from "react";
 import { HoverLink } from "@/components/hover-link";
 import { Input } from "@/components/ui/input";
 import type { MountCard } from "@/lib/viewer/mounts";
@@ -17,6 +17,12 @@ function remember(limit: number) {
   try { sessionStorage.setItem(KEY, String(limit)); } catch { /* storage off: the list starts short again */ }
 }
 
+function remembered() {
+  try { return Math.max(FIRST, Number(sessionStorage.getItem(KEY)) || 0); } catch { return FIRST; /* storage off */ }
+}
+/** Only this list writes it, and the list redraws itself when it does. */
+const never = () => () => {};
+
 const KINDS = [
   { value: "all", label: "all" },
   { value: "flying", label: "flying" },
@@ -28,12 +34,9 @@ export function MountGrid({ mounts }: { mounts: MountCard[] }) {
   const t = useTranslations("mounts");
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<(typeof KINDS)[number]["value"]>("all");
-  const [limit, setLimit] = useState(FIRST);
-  useEffect(() => {
-    let saved = 0;
-    try { saved = Number(sessionStorage.getItem(KEY)); } catch { /* storage off */ }
-    if (saved > FIRST) setLimit(saved);
-  }, []);
+  const before = useSyncExternalStore(never, remembered, () => FIRST);
+  const [asked, setLimit] = useState(FIRST);
+  const limit = Math.max(before, asked);
   const q = useDeferredValue(query.trim().toLowerCase());
   const shown = mounts.filter(
     (m) => (kind === "all" || m.flying === (kind === "flying")) && (!q || m.name.toLowerCase().includes(q)),

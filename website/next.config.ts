@@ -14,7 +14,10 @@ const nextConfig: NextConfig = {
   // Keeps the title and description in <head> for everyone. Otherwise a page with a
   // Suspense boundary flushes first and sends them in the body, Googlebot included.
   htmlLimitedBots: /.*/,
+  // CLAUDE.md holds this repo's instructions; without these, `next dev` writes its own AGENTS.md.
+  agentRules: false,
   experimental: {
+    agentUpgrade: false,
     // Room for one screenshot (MAX_SCREENSHOT_BYTES) and the form around it.
     serverActions: { bodySizeLimit: "4.5mb" },
   },

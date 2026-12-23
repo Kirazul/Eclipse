@@ -23,12 +23,14 @@ export function MountStage({ mount }: { mount: MountEntry }) {
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
 
   // Read by a new colour's load, which must not reload when only the rider changes.
-  const riding = useRef(rider);
-  riding.current = rider;
+  const riding = useRef(false);
+  const ride = (next: boolean) => {
+    riding.current = next;
+    setRider(next);
+  };
 
   useEffect(() => {
     let wanted = true;
-    setStatus("loading");
     (async () => {
       const e = await engine();
       await e.loadModel(variant.id);
@@ -44,8 +46,15 @@ export function MountStage({ mount }: { mount: MountEntry }) {
 
   const toggleRider = () => {
     const next = !rider;
-    setRider(next);
-    void engine().then((e) => e.setRider(next ? RIDER : null)).catch(() => setRider(!next));
+    ride(next);
+    void engine().then((e) => e.setRider(next ? RIDER : null)).catch(() => ride(!next));
+  };
+
+  const recolour = (next: typeof variant) => {
+    // The colour on stage already: nothing would load, so nothing would end the wait.
+    if (next === variant) return;
+    setVariant(next);
+    setStatus("loading");
   };
 
   return (
@@ -60,7 +69,7 @@ export function MountStage({ mount }: { mount: MountEntry }) {
         {status === "ready" && (
           <div className="absolute inset-x-3 bottom-3 flex items-center gap-2 sm:max-w-sm">
             <ClipPicker />
-            <button type="button" className="pill bg-surface/90 px-2.5" aria-pressed={rider} aria-label={t("rider")} title={t("rider")} onClick={toggleRider}>
+            <button type="button" className="pill bg-surface/90 px-2.5 aria-pressed:bg-amber" aria-pressed={rider} aria-label={t("rider")} title={t("rider")} onClick={toggleRider}>
               <UserRound className="size-4" aria-hidden />
             </button>
             <button type="button" className="pill bg-surface/90 px-2.5" aria-label={t("saveImage")} title={t("saveImage")} onClick={() => void engine().then((e) => e.exportPNG(2, true))}>
@@ -84,7 +93,7 @@ export function MountStage({ mount }: { mount: MountEntry }) {
                   aria-label={v.name}
                   title={v.name}
                   aria-pressed={v === variant}
-                  onClick={() => setVariant(v)}
+                  onClick={() => recolour(v)}
                   className={cn("relative block size-11 overflow-hidden rounded-md border", v === variant ? "border-ink ring-1 ring-ink" : "border-line hover:border-line-strong")}
                 >
                   {icon && <Image src={icon} alt="" fill unoptimized sizes="2.75rem" />}

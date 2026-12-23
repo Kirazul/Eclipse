@@ -13,7 +13,7 @@ import { hasLoadoutFacts, LoadoutFacts } from "@/components/outfit-breakdown";
 import { SendToGame } from "@/components/send-to-game";
 import { LookModel } from "@/components/studio/look-model";
 import { UpvoteButton } from "@/components/upvote-button";
-import { posted } from "@/lib/ago";
+import { posted, requestTime } from "@/lib/ago";
 import { resolveOutfit, type ResolvedOutfit } from "@/lib/catalog";
 import { decodeOutfit } from "@/lib/codec/outfit";
 import { repository } from "@/lib/data";
@@ -119,7 +119,7 @@ export async function OutfitDetail({ post, commentPage = 1 }: {
               <>
                 <span aria-hidden className="text-ink-faint">·</span>
                 <time dateTime={post.createdAt} title={new Date(post.createdAt).toUTCString()}>
-                  {posted(post.createdAt, Date.now(), locale)}
+                  {posted(post.createdAt, requestTime(), locale)}
                 </time>
               </>
             )}

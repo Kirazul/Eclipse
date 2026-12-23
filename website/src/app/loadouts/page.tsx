@@ -11,7 +11,7 @@ import { ItemRing } from "@/components/item-icon";
 import { LoadoutVisibility } from "@/components/loadout-visibility";
 import { ScreenshotThumb } from "@/components/screenshot-thumb";
 import { SignInOptions } from "@/components/sign-in-dialog";
-import { ago } from "@/lib/ago";
+import { ago, requestTime } from "@/lib/ago";
 import { resolveOutfit } from "@/lib/catalog";
 import { decodeOutfit } from "@/lib/codec/outfit";
 import { getOutfit, repository } from "@/lib/data";
@@ -166,7 +166,7 @@ export default async function LoadoutsPage({ searchParams }: Props) {
     // Which loadouts are public is read from the account's own looks, private ones included.
     repository.listOutfits({ sort: "newest", authorId: account.id, pageSize: OWN_LOOKS, includePrivate: true }),
   ]);
-  const now = Date.now();
+  const now = requestTime();
   const looks = looksByKey(mine.posts);
   // Loadouts with no picture of their own show the Gallery's picture of the same look,
   // when it has one: one question for all of them, never one a card.
