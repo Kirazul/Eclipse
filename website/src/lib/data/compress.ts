@@ -19,6 +19,13 @@ const SMALL = { edge: 480, quality: 50 };
 // Just above 8K, which is 33 million: a small file can decode to a huge image.
 const MAX_INPUT_PIXELS = 40_000_000;
 
+/**
+ * Bytes of a kind the site stores: AVIF, or the WebP it once stored. A signed-in player can
+ * put a file in their own folder without the site making it, so a stored picture is asked
+ * what it is before the image library opens it, like a new one.
+ */
+const isStoredKind = (bytes: Buffer) => bytes.toString("latin1", 4, 12) === "ftypavif" || pictureType(bytes) === "image/webp";
+
 async function encode(input: Buffer, { edge, quality }: { edge: number; quality: number }) {
   // Loaded here, not at the top: every page reads through the file that imports this
   // one, and a native binary that fails to load should only cost uploads.
@@ -35,6 +42,7 @@ const CARD = { width: 1200, height: 630, quality: 80 };
 
 /** A stored screenshot as a link preview: a JPEG, which every preview reads. */
 export async function socialCard(input: Buffer): Promise<Buffer | null> {
+  if (!isStoredKind(input)) return null;
   try {
     const { default: sharp } = await import("sharp");
     return await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS })
@@ -52,6 +60,7 @@ export async function socialCard(input: Buffer): Promise<Buffer | null> {
  * (tools/backfill-small-thumbs.mts). Null when the bytes are not an image.
  */
 export async function smallCopy(thumb: Buffer): Promise<Buffer | null> {
+  if (!isStoredKind(thumb)) return null;
   try {
     return await encode(thumb, SMALL);
   } catch (error) {
