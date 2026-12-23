@@ -1,6 +1,7 @@
 import "server-only";
 import { resolveOutfit } from "@/lib/catalog";
-import { decodeOutfit, plainCode, type Outfit } from "@/lib/codec/outfit";
+import { base64Decode } from "@/lib/codec/base64";
+import { decodeOutfit, OUTFIT_TAG, plainCode, type Outfit } from "@/lib/codec/outfit";
 import { cutTo } from "@/lib/cut";
 import { RACE_LABEL } from "@/lib/domain";
 import { CODE_MAX, DESCRIPTION_MAX } from "@/lib/limits";
@@ -25,27 +26,50 @@ export interface ShowcaseMessage {
   message_reference?: { message_id?: string };
 }
 
-// Padding ends a code, so words written after it are not taken for more of it.
-const CODE = /ECA1:[A-Za-z0-9+/]+={0,2}/;
-// The same in the message as it was written, wrapped up to its padding.
-const WRITTEN_CODE = /ECA1:(?:[A-Za-z0-9+/\s]*=(?:\s*=)?)?\S*/g;
+/** A code's text is whole lines, so one that ends inside a line, or holds bytes no line has, is not the code yet. */
+const WHOLE = /^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffd]*\n$/;
 
 /**
- * The message's code, whitespace and all removed: Discord wraps long ones. Its padding ends
- * it, so words after a padded code stay out of it. It comes out as the site keeps codes, so
- * one the player copied without its padding still matches the same look.
+ * Where a message holds a code. Discord wraps long ones, so a code may be in several pieces
+ * with words after it, and plain words are base64 too: of the places it could end, it is the
+ * last that leaves a whole look. With no such place it is all of them, for the decoder to judge.
  */
-export const codeIn = (content: string) => {
-  const found = content.replace(/\s+/g, "").match(CODE)?.[0];
-  return found ? plainCode(found) : null;
-};
+function findCode(content: string): { code: string; from: number; to: number } | null {
+  const from = content.indexOf(OUTFIT_TAG);
+  if (from < 0) return null;
+  const body = from + OUTFIT_TAG.length;
+  const run = /^[A-Za-z0-9+/\s]*(?:=(?:\s*=)?)?/.exec(content.slice(body))![0];
+  const ends = [...run.matchAll(/[^\s=]+(?:\s*=(?:\s*=)?)?/g)].map((m) => m.index + m[0].length);
+  if (!ends.length) return null;
+  const code = (end: number) => plainCode(OUTFIT_TAG + run.slice(0, end));
+  // One longer than any look may be is refused by its length alone, so it is not read here either.
+  const end = ends.findLast((e) => code(e).length <= CODE_MAX && WHOLE.test(base64Decode(code(e).slice(OUTFIT_TAG.length)) ?? ""));
+  if (end !== undefined) return { code: code(end), from, to: body + end };
+  return { code: code(ends.at(-1)!), from, to: body + (run.includes("=") ? run.length : ends[0]) };
+}
+
+/**
+ * The message's code as the site keeps codes, whitespace removed and padded, so one the player
+ * copied without its padding still matches the same look.
+ */
+export const codeIn = (content: string) => findCode(content)?.code ?? null;
+
+/** The message with its codes left out, and whatever is stuck to the end of one, such as its picture. */
+function withoutCodes(content: string): string {
+  let left = "";
+  let rest = content;
+  for (let found = findCode(rest); found; found = findCode(rest)) {
+    left += rest.slice(0, found.from);
+    rest = rest.slice(found.to).replace(/^\S+/, "");
+  }
+  return (left + rest).replace(/ECA1:\S*/g, "");
+}
 
 export const images = (m: ShowcaseMessage) => m.attachments.filter((a) => a.content_type?.startsWith("image/"));
 
 /** What the player wrote, without the code, mentions or custom emoji. */
 export function said(m: ShowcaseMessage): string {
-  return m.content
-    .replace(WRITTEN_CODE, "")
+  return withoutCodes(m.content)
     .replace(/<a?:\w+:\d+>|<[@#][!&]?\d+>/g, "")
     .replace(/[\u0000-\u0009\u000b-\u001f\u007f\r]/g, "")
     .trim();

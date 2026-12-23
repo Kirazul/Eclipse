@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { SearchParams } from "nuqs/server";
 import { Avatar } from "@/components/avatar";
-import { BuiltinNotice, HubTitle, listFromSearch, NoLooks, Pager, PublishButton, RandomLookButton } from "@/components/hub";
+import { backToLastPage, BuiltinNotice, HubTitle, listFromSearch, NoLooks, Pager, PublishButton, RandomLookButton } from "@/components/hub";
 import { OutfitPoster } from "@/components/outfit-card";
 import { OutfitFilters } from "@/components/outfit-filters";
 import { sizedAvatar } from "@/lib/avatar";
@@ -28,6 +28,7 @@ export default async function CommunityGalleryPage({ searchParams }: { searchPar
     wardrobeCache.parse(searchParams).then((f) => (f.q.trim() && !f.saved ? repository.listCreators({ q: f.q, limit: PEOPLE }) : [])),
     repository.filterValues(),
   ]);
+  backToLastPage("/community-gallery", filters, total);
   const t = await getTranslations();
 
   return (

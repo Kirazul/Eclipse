@@ -88,12 +88,14 @@ export async function download(url: string): Promise<Buffer | null> {
   return body.length > MAX_DOWNLOAD ? null : body;
 }
 
-/** Gives or takes a role. A member who left the server (404) is nobody to give it to. */
-export async function setRole(guild: string, member: string, role: string, on: boolean, reason: string) {
-  if (![guild, member, role].every(isSnowflake)) return;
+/** Gives or takes a role, and says whether it is so now. A member who left the server (404) holds none. */
+export async function setRole(guild: string, member: string, role: string, on: boolean, reason: string): Promise<boolean> {
+  if (![guild, member, role].every(isSnowflake)) return false;
   const res = await bot(`/guilds/${guild}/members/${member}/roles/${role}`, {
     method: on ? "PUT" : "DELETE",
     headers: { "X-Audit-Log-Reason": reason },
   });
-  if (!res.ok && res.status !== 404) console.error("Discord refused a role change:", res.status, await res.text());
+  if (res.ok || res.status === 404) return true;
+  console.error("Discord refused a role change:", res.status, await res.text());
+  return false;
 }

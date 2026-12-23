@@ -47,6 +47,12 @@ export const recordLookOfTheWeek = () => call<string | null>("record_look_of_the
 /** The Discord account behind a look, or null for one of the game's own sets. */
 export const discordIdOfLook = (look: string) => call<string | null>("discord_id_of_look", { look });
 
+/** Who has yet to give the role back: the last holder, and any Discord failed to take it from. */
+export const roleLeaving = (which: "look_of_the_week") => call<string[]>("discord_role_leaving", { which });
+
+/** Discord has taken the role from this member. */
+export const roleLeft = (which: "look_of_the_week", member: string) => call<null>("discord_role_left", { which, member });
+
 /** Hands the role to its next holder, or to nobody, and says who held it before. */
 export const swapRoleHolder = (which: "look_of_the_week", holder: string | null) =>
   call<string | null>("swap_discord_role_holder", { which, holder });

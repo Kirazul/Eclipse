@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { codeCategories } from "@/lib/codec/categories";
 import { type Caller, type Database, errorCode, SERVER, signedIn, startDatabase, VISITOR } from "@/test/database";
 
 // The Gallery's rules, run against a model. Several people and the Discord bot act at random
@@ -337,9 +338,10 @@ async function holds(m: Model) {
     });
   }
 
-  const [{ offered }] = await d.ask<{ offered: { races: string[]; sexes: string[] } }>(VISITOR, "select public.gallery_filter_values() as offered");
+  const [{ offered }] = await d.ask<{ offered: { races: string[]; sexes: string[]; categories: string[] } }>(VISITOR, "select public.gallery_filter_values() as offered");
   const foxes = [...m.looks].some((l) => !l.hidden && l.code === FOX);
   expect(offered).toMatchObject({ races: foxes ? ["vulpera"] : [], sexes: foxes ? ["female"] : [] });
+  expect(offered.categories).toEqual(sorted(new Set([...m.looks].filter((l) => !l.hidden).flatMap((l) => codeCategories(l.code)))));
 
   const queue = await d.ask<{ outfit_id: string; reports: number }>(signedIn(PEOPLE[MOD].id),
     "select outfit_id, reports::int from public.moderation_queue() order by 1");
@@ -429,14 +431,12 @@ describe("signing in for the first time", () => {
         const id = uuid(i);
         await d.signUp(id, `10000000000000000${i}`, n);
         const [{ display_name: kept }] = await d.rows<{ display_name: string | null }>("select display_name from public.profiles where id = $1", [id]);
-        // Spaces around it go. What is left has to be 2 to 32 characters with nothing unprintable.
-        const trimmed = n?.replace(/^ +| +$/g, "") ?? "";
+        // Spaces around it go, and characters that show nothing. What is left has to be 2 to 32 characters with nothing unprintable.
+        const trimmed = n?.replaceAll("\u200b", "").replace(/^ +| +$/g, "") ?? "";
         const length = [...trimmed].length;
         const usable = length >= 2 && length <= 32 && !/[\n\u007f]/.test(trimmed) && !taken.has(trimmed.toLowerCase());
         if (usable) taken.add(trimmed.toLowerCase());
-        // Whether a zero-width character counts as unprintable is the database's locale's to say.
-        if (usable && !trimmed.includes("\u200b")) expect(kept).toBe(trimmed);
-        else expect([null, trimmed]).toContain(kept);
+        expect(kept).toBe(usable ? trimmed : null);
       }
     }), { numRuns: 60 });
   }, 60_000);

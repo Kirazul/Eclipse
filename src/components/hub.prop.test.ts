@@ -10,7 +10,7 @@ import { find, parseHtml } from "@/test/html";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/data", () => ({ repository: { live: true } }));
 
-const { Pager } = await import("./hub");
+const { backToLastPage, Pager } = await import("./hub");
 const load = createLoader(wardrobeParsers);
 const serialize = createSerializer(wardrobeParsers);
 
@@ -72,6 +72,20 @@ describe("the links between pages of looks", () => {
   const links = (f: Parameters<typeof Pager>[0]["filters"], total: number) =>
     Object.fromEntries(find(parseHtml(renderToStaticMarkup(createElement(Pager, { base: "/community-gallery", filters: f, total }))), (n) => n.tag === "a")
       .map((a) => [a.attrs.rel, load(new URL(a.attrs.href, "https://eclipse.test"))]));
+
+  it("are reached from a page past the last by going to the last, and from any other page not at all", async () => {
+    await fc.assert(fc.property(filters, fc.oneof(fc.integer({ min: -3, max: 12 }), fc.integer()), fc.nat(10 * LOOKS_PER_PAGE), (f, at, total) => {
+      const pages = Math.ceil(total / LOOKS_PER_PAGE);
+      let sentTo: string | null = null;
+      try {
+        backToLastPage("/community-gallery", { ...f, page: at }, total);
+      } catch (e) {
+        sentTo = (e as { digest: string }).digest.split(";")[2];
+      }
+      if (pages === 0 || at <= pages) expect(sentTo).toBeNull();
+      else expect(load(new URL(sentTo!, "https://eclipse.test"))).toEqual({ ...f, page: pages });
+    }), { numRuns: 300 });
+  });
 
   it("lead only to pages that hold looks, and keep every other filter", async () => {
     const page = fc.oneof(fc.integer({ min: -3, max: 12 }), fc.integer());

@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { anyText, INHERITED, outfit } from "@/test/codes";
-import { decodeOutfit, encodeOutfit } from "@/lib/codec/outfit";
+import { decodeOutfit, encodeOutfit, plainCode } from "@/lib/codec/outfit";
 import { RACE_LABEL } from "@/lib/domain";
 import type { ShowcaseMessage } from "./showcase-post";
 
@@ -29,14 +29,15 @@ const channel = fc
   });
 
 describe("a code in a Discord post", () => {
-  it("is found whole when Discord wrapped it, and none of it is taken for the caption", async () => {
+  // Padded or not: a third of codes need no padding, and players leave it off others.
+  it("is found whole when Discord wrapped it, and none of it is taken for the caption, nor the caption for it", async () => {
     await fc.assert(
-      fc.property(look.filter((c) => c.endsWith("=")), words, words, fc.integer({ min: 1, max: 60 }), (code, before, after, every) => {
+      fc.property(fc.tuple(look, fc.boolean()).map(([c, bare]) => (bare ? c.replace(/=+$/, "") : c)), words, words, fc.integer({ min: 1, max: 60 }), (code, before, after, every) => {
         const content = `${before}\n${wrapped(code, every).replace(/^[^:]*:/, (tag) => tag.replace(/\n/g, ""))}\n${after}`;
-        expect(codeIn(content)).toBe(code);
+        expect(codeIn(content)).toBe(plainCode(code));
         expect(said(post({ content }))).toBe([before, after].join("\n\n").trim());
       }),
-      { numRuns: 300 },
+      { numRuns: 1000 },
     );
   });
 
