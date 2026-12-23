@@ -24,6 +24,13 @@ describe("what a comment is stored as", () => {
     }), { numRuns: 1000 });
   });
 
+  // Cleaning runs before the length is checked, so its cost must not grow with the square of it.
+  it("is cleaned quickly, however many blanks are pasted into it", () => {
+    const start = performance.now();
+    cleanText(`a${" ".repeat(200_000)}b`);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
   it("is accepted exactly when something is left and it fits", async () => {
     await fc.assert(fc.property(typed, (text) => {
       const length = cleanText(text).length;
