@@ -12,6 +12,7 @@
 // and a section with any other tag, or none, is ignored. "The code" everywhere else on
 // the site, the server and the database included, is the look part alone.
 import { base64Decode, base64Encode } from "./base64";
+import { linesOf } from "./lines";
 
 export const OUTFIT_TAG = "ECA1:";
 
@@ -149,8 +150,10 @@ export function emptyOutfit(): Outfit {
   };
 }
 
+// A number past what JavaScript holds exactly is a bad value: it would be written back as
+// another number, or as "1e+21", which is none.
 const uint = (t: string | undefined): number | null =>
-  t !== undefined && /^\d+$/.test(t) ? Number(t) : null;
+  t !== undefined && /^\d+$/.test(t) && Number.isSafeInteger(Number(t)) ? Number(t) : null;
 const hex = (t: string | undefined): number | null =>
   t !== undefined && /^[0-9a-fA-F]{1,8}$/.test(t) ? parseInt(t, 16) & 0xffffff : null;
 const clampByte = (v: number) => Math.min(v, 255);
@@ -243,8 +246,7 @@ export function parseOutfit(text: string): {
   const o = emptyOutfit();
   const warnings: string[] = [];
   let recognised = 0;
-  for (const raw of text.split("\n")) {
-    const line = raw.replace(/[\r ]+$/, "");
+  for (const line of linesOf(text)) {
     if (!line || line.startsWith("#")) continue;
     const parts = line.split(/\s+/);
     const key = parts[0];
@@ -406,7 +408,8 @@ export function serializeOutfit(o: Outfit): string {
       );
     }
   });
-  if (o.scale > 0) out.push(`scale ${o.scale.toFixed(4)}`);
+  // A scale that rounds to 0.0000 is read back as none, so none is written.
+  if (Number(o.scale.toFixed(4)) > 0) out.push(`scale ${o.scale.toFixed(4)}`);
   // The classic line first, then the retail one it stands under (cc::Serialize, races::Serialize).
   const classic = o.look?.kind === "look" ? o.look : o.fallback;
   if (classic) {
@@ -445,6 +448,18 @@ export function encodeOutfit(o: Outfit): string {
 /** Does this look like one of ours? Lights the paste box up before a parse. */
 export function looksLikeOutfitCode(text: string): boolean {
   return text.trimStart().slice(0, 5).toUpperCase() === OUTFIT_TAG;
+}
+
+/**
+ * A code's text as the database and the game's sync take it: the tag in capitals, no
+ * whitespace, nothing after the look, and the padding base64 asks for. It holds the same look.
+ */
+export function plainCode(text: string): string {
+  const s = text.replace(/\s+/g, "").split("~", 1)[0];
+  const data = (s.slice(0, 5).toUpperCase() === OUTFIT_TAG ? s.slice(5) : s).split("=", 1)[0];
+  // One character past a group of four holds no whole byte.
+  const whole = data.length % 4 === 1 ? data.slice(0, -1) : data;
+  return OUTFIT_TAG + whole.padEnd(Math.ceil(whole.length / 4) * 4, "=");
 }
 
 /** share::Decode: trims, takes the tag in any case or not at all, cuts at '~'. */

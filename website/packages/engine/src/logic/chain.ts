@@ -30,17 +30,3 @@ export function jumpIndex(oneBased: number, length: number): number {
   return (((oneBased - 1) % length) + length) % length;
 }
 
-/**
- * A new playlist while one is playing: keep the clip on screen and just re-index.
- * Null means the current clip left the list, so the caller must restart it.
- */
-export function reindex(chain: Chain, clips: string[], currentId: string | null): Chain | null {
-  if (currentId === null) return null;
-  const same = chain.index - 1;
-  if (same >= 0 && same < clips.length && clips[same] === currentId) {
-    return { ...chain, clips, index: same + 1 };
-  }
-  const found = clips.indexOf(currentId);
-  if (found < 0) return null;
-  return { ...chain, clips, index: found + 1 };
-}

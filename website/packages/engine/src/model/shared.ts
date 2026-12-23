@@ -67,10 +67,6 @@ class TextureStore {
     };
   }
 
-  /** How many distinct textures are held: what the proofs read. */
-  get size(): number {
-    return this.entries.size;
-  }
 }
 
 const stores = new WeakMap<WebGLRenderer, TextureStore>();

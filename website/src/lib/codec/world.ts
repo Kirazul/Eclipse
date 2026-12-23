@@ -2,6 +2,7 @@
 // (world/Places.cpp): base64 of the wstyle.* lines settings.cfg holds, for the
 // rows that are on. Change them together.
 import { base64Decode } from "./base64";
+import { linesOf } from "./lines";
 
 export const OUTFIT_WORLD_TAG = "ECW1:";
 
@@ -66,6 +67,12 @@ function colourOf(value: string): Rgba | null {
   return n.length === 4 && n.every(Number.isFinite) ? (n as Rgba) : null;
 }
 
+/** One number, or null for a line that holds several or none: plainNumbers lets "1.2.3" and "-" by. */
+function numberOf(value: string): number | null {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
 export function decodeWorld(text: string): WorldDecodeResult {
   const s = text.trimStart();
   if (text.length > MAX_TEXT || s.slice(0, 5).toUpperCase() !== OUTFIT_WORLD_TAG) {
@@ -75,8 +82,7 @@ export function decodeWorld(text: string): WorldDecodeResult {
   if (!body) return { ok: false, error: NOT_ONE };
 
   const places = new Map<string, WorldPlace>();
-  for (const raw of body.split("\n")) {
-    const line = raw.replace(/[\r ]+$/, "");
+  for (const line of linesOf(body)) {
     const sp = line.indexOf(" ");
     if (sp < 0) continue;
     const tag = parseTag(line.slice(0, sp));
@@ -90,9 +96,9 @@ export function decodeWorld(text: string): WorldDecodeResult {
     });
     row.values[tag.key] = value;
     if (tag.key === "on") row.on = Number(value) !== 0;
-    else if (tag.key === "mode") row.mode = Number(value);
+    else if (tag.key === "mode") row.mode = numberOf(value);
     else if (tag.key === "vis") row.colour = colourOf(value);
-    else if (tag.key === "stops") row.stops = Number(value);
+    else if (tag.key === "stops") row.stops = numberOf(value);
   }
   if (!places.size) return { ok: false, error: NOT_ONE };
   return { ok: true, places: [...places.values()] };

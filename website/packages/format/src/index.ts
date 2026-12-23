@@ -6,7 +6,7 @@
  * Everything except catalog/ and models/<id>/manifest.json is content-hashed and
  * served as immutable.
  */
-import { SHEET, type SheetSlot } from "./poster";
+import { type SheetSlot } from "./poster";
 
 export const FORMAT_VERSION = 1;
 
@@ -409,23 +409,6 @@ export interface ItemShard {
   sheets?: { male: string[]; female?: string[] };
 }
 
-/** Expands a shard row into the entry the browser works with. */
-export function itemOfRow(row: ItemRow, line: string, slot: SlotId, index = 0, sheets?: ItemShard["sheets"]): ItemEntry {
-  const [display, name, icon, facet, entry, notOn, poster, posterFemale] = row;
-  const page = Math.floor(index / SHEET.count);
-  const at = index % SHEET.count;
-  const male = poster ? sheets?.male[page] : "";
-  const female = posterFemale || poster ? sheets?.female?.[page] : "";
-  const id = `item-${display}`;
-  const key = icon ? `objects/${icon}.webp` : "";
-  return {
-    id, name, circle: key, tile: "", model: paths.item(id), slot, line, icon: key,
-    ...(facet ? { facet } : {}), ...(entry ? { entry } : {}), ...(notOn?.length ? { notOn } : {}),
-    ...(poster ? { poster: `objects/${poster}.webp` } : {}), ...(posterFemale ? { posterFemale: `objects/${posterFemale}.webp` } : {}),
-    ...(male ? { sheet: [male, at] as SheetSlot } : {}), ...(female ? { sheetFemale: [female, at] as SheetSlot } : {}),
-  };
-}
-
 export interface SearchRow {
   /** name */
   n: string;
@@ -445,12 +428,6 @@ export type SlotId =
   | "head" | "shoulder" | "back" | "chest" | "shirt" | "tabard" | "wrist"
   | "hands" | "waist" | "legs" | "feet"
   | "mainhand" | "offhand" | "ranged";
-
-export const SLOT_RING: { left: SlotId[]; right: SlotId[]; bottom: SlotId[] } = {
-  left: ["head", "shoulder", "back", "chest", "shirt", "tabard", "wrist"],
-  right: ["hands", "waist", "legs", "feet"],
-  bottom: ["mainhand", "offhand", "ranged"],
-};
 
 /** What a slot wears: one catalogue row in the Items or Sets browser. */
 export interface ItemEntry extends CatalogEntry {

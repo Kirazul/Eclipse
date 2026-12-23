@@ -105,30 +105,6 @@ export class Wardrobe {
     return this.schedule();
   }
 
-  preview(slot: SlotId, itemId: string | null): Promise<void> {
-    if (itemId) {
-      this.previews.set(slot, itemId);
-      this.failed.delete(itemKey(itemId, slot));
-    } else this.previews.delete(slot);
-    $previewing.set(Object.fromEntries(this.previews));
-    return this.schedule();
-  }
-
-  /** The pointer is on these. Nothing shows; a click, or the rest that previews them, finds them ready. */
-  prefetch(pieces: readonly (readonly [SlotId, string])[]): void {
-    if (this.disposed) return;
-    this.prefetched = pieces;
-    for (const [slot, id] of pieces) {
-      if (!this.failed.has(itemKey(id, slot))) void this.ensure(slot, id);
-    }
-    this.library.cancelUnwanted(this.wanted(this.effective()));
-  }
-
-  /** What the pointer may reach next: its files, into the browser's cache. Nothing is decoded. */
-  warm(pieces: readonly (readonly [SlotId, string])[], whole: boolean): void {
-    if (!this.disposed) this.library.warm(pieces, whole);
-  }
-
   private publish(): void {
     $equipped.set(Object.fromEntries(this.committed));
     $previewing.set(Object.fromEntries(this.previews));
@@ -331,16 +307,6 @@ export class Wardrobe {
     return this.onStage;
   }
 
-  /** Weapons drawn or put away: each moves to its sheath point, and what has none stays in hand. */
-  setStowed(stowed: boolean): void {
-    this.stowed = stowed;
-    const handsFull = this.worn.has("mainhand") || this.worn.has("offhand");
-    for (const piece of this.onStage) {
-      if (piece.slot === "ranged") placePiece(piece, handsFull || stowed);
-      else if (piece.slot === "mainhand" || piece.slot === "offhand") placePiece(piece, stowed);
-    }
-  }
-
   private stowed = false;
 
   /** Slot -> item worn for real, previews left out: what a new body inherits. */
@@ -374,11 +340,6 @@ export class Wardrobe {
   relook(): { visible: Set<number>; composite: Texture | null } {
     const plan = planOutfit(this.body, this.worn);
     return { visible: plan.visible, composite: this.compositeFor(plan.compositeKey, plan.layers) };
-  }
-
-  /** The look changed under the outfit: the geosets it shows, recomputed now. */
-  currentGeosets(): Set<number> {
-    return planOutfit(this.body, this.worn).visible;
   }
 
   dispose(): void {

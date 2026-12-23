@@ -7,8 +7,13 @@ import { siteUrl } from "@/lib/site";
 // one-time state the callback checks.
 export async function GET() {
   if (!linkedRolesConfigured()) return NextResponse.redirect(`${siteUrl}/linked-roles?status=off`);
+  const app = await applicationId().catch((error: unknown) => {
+    console.error("A Linked Roles connection could not start:", error);
+    return null;
+  });
+  if (!app) return NextResponse.redirect(`${siteUrl}/linked-roles?status=failed`);
   const state = crypto.randomUUID();
-  const response = NextResponse.redirect(authorizeUrl(await applicationId(), state));
+  const response = NextResponse.redirect(authorizeUrl(app, state));
   response.cookies.set(STATE_COOKIE, state, {
     httpOnly: true,
     secure: true,

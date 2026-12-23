@@ -20,7 +20,6 @@ import {
   Matrix4,
   Mesh,
   MeshDepthMaterial,
-  NoColorSpace,
   NoToneMapping,
   PCFSoftShadowMap,
   PerspectiveCamera,
@@ -28,7 +27,6 @@ import {
   Quaternion,
   RGBADepthPacking,
   Raycaster,
-  RepeatWrapping,
   Scene,
   ShadowMaterial,
   Skeleton,
@@ -36,7 +34,6 @@ import {
   SkinnedMesh,
   Sphere,
   Spherical,
-  TextureLoader,
   Vector2,
   Vector3,
   Vector4,
@@ -49,32 +46,25 @@ import {
 import CameraControls from "camera-controls";
 import { decodeLook, packUrl, type CustomizationData, type Look, type SlotId, type Vec3 } from "@eclipse/format";
 import type { EngineDebug, EngineOptions, ViewerEngine } from "./api";
-import { BODY_POLAR, CAMERA, CONTROLS, FADE_IN_CSS, GROUND, MODEL_OFFSET, MOTION_SAMPLES, RESIZE_DEBOUNCE_MS, RESIZE_MIN_PX, SCRUB_STEP_S, SHADOW_LIGHT, TIME_SCALES, TPOSE } from "./constants";
-import { FrameStatsRing } from "./logic/frameStats";
-import { boundarySize, depthRange, filterOutlierBoxes, fitShadow, frameStyle, type BoxLike, type ShadowFit } from "./logic/framing";
+import { BODY_POLAR, CAMERA, CONTROLS, FADE_IN_CSS, GROUND, MODEL_OFFSET, MOTION_SAMPLES, RESIZE_DEBOUNCE_MS, RESIZE_MIN_PX, SHADOW_LIGHT, TIME_SCALES, TPOSE } from "./constants";
+import { boundarySize, depthRange, filterOutlierBoxes, fitShadow, frameStyle, type BoxLike } from "./logic/framing";
 import { anisotropyFor, effectiveTier, isSoftwareRenderer, pixelRatioFor } from "./logic/gpuTier";
-import { resolveShortcut } from "./logic/keyboard";
 import { ByteProgress } from "./logic/progress";
-import { slotView } from "./logic/slots";
-import { fetchBytes, isAbort, yieldToMain, queueState } from "./net/fetchPack";
+import { fetchBytes, isAbort, yieldToMain } from "./net/fetchPack";
 import { ModelAssets, type LoadEnv } from "./model/assets";
 import { ClipDirector } from "./model/director";
 import { Figure, type Part } from "./model/figure";
 import { boneIndices, ktx2Loader, whiteTexture } from "./model/loaders";
 import { CompositeRenderer } from "./wow/composite";
 import { BatchMaterial } from "./wow/material";
-import { CATALOGUE_PROGRAMS } from "./wow/programs";
 import { Wardrobe, type OutfitChange, type WardrobeHost } from "./wow/wardrobe";
 import { Customizer, type LookHost } from "./wow/customize";
 import type { OutlineRig } from "./render/outline";
-import type { FigureCells } from "./render/cells";
 import { linkInBackground } from "./render/linking";
 import { FigureEmitters } from "./render/emitters";
 import { FX_CLOCK } from "./render/particlesSim";
 import {
   $autoRotationSpeed,
-  $autoVisibility,
-  $backgroundColor,
   $clips,
   $currentClip,
   $effects,
@@ -90,9 +80,7 @@ import {
   $shadows,
   $skeleton,
   $timeScale,
-  $watermark,
   $wireframe,
-  type FrameStats,
   type PartRow,
   $customization,
   $look,
@@ -136,8 +124,6 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
   private loadPromise: Promise<void> | null = null;
   private loadingId: string | null = null;
   private loadSeq = 0;
-  private loadMs = 0;
-  private loadBytes = 0;
   private readonly earlyOutfit = new Map<SlotId, string>();
   private releaseWarmUp: (() => void) | null = null;
 
@@ -146,8 +132,6 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
   private frameCount = 0;
   private lastTick = 0;
   private dirty = false;
-  private forcedContinuous = 0;
-  private readonly stats = new FrameStatsRing();
   private readonly pendingOps: (() => void)[] = [];
   private readonly frameWaiters: (() => void)[] = [];
   private readonly afterDraw: (() => void)[] = [];
@@ -171,17 +155,10 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
   private readonly modelCenter = new Vector3();
   private modelRadius = 1;
   private depthDistance = 0;
-  private shadowFit: ShadowFit | null = null;
   private outline: OutlineRig | null = null;
   private outlineLoading = false;
   /** The figure the outline's programs are linked for. */
   private outlineFor: Figure | null = null;
-  private cells: FigureCells | null = null;
-  private cellsLoading: Promise<FigureCells> | null = null;
-  private cellsHold: () => boolean = () => false;
-  private xrSupported = false;
-  private xrSession: XRSession | null = null;
-  private xrGrab: { active: Object3D | null; offset: Vector3; ready: boolean } = { active: null, offset: new Vector3(), ready: false };
 
   // Listeners to remove
   private resizeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -265,13 +242,8 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
     this.intersection.observe(canvas);
     this.hiddenTab = document.visibilityState === "hidden";
 
-    if (this.opts.interactable && !this.opts.lite && this.opts.shortcuts) {
-      this.listen(window, "keydown", (e) => this.onKey(e as KeyboardEvent));
-    }
     this.unlisten.push($hoveredPart.listen((hash) => this.onHover(hash)));
 
-    if (this.opts.interactable) void this.probeXR();
-    this.exposeWindowApi();
     setTimeout(() => this.warmUp(), 0);
   }
 
@@ -403,7 +375,6 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
   }
 
   private async runLoad(id: string, abort: AbortController, seq: number, lookText?: string): Promise<void> {
-    const started = performance.now();
     const stale = () => seq !== this.loadSeq;
     $loading.set(true);
     $progress.set(0);
@@ -469,8 +440,6 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
       });
       await this.nextDrawnFrame();
 
-      this.loadMs = performance.now() - started;
-      this.loadBytes = progress.bytes;
       progress.finish();
       $loading.set(false);
       if (!this.fadedIn) {
@@ -808,13 +777,10 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
 
     this.worldFresh = false;
     const moved = this.advance(dt);
-    const presenting = this.renderer.xr.isPresenting;
     const hovering = this.outline?.active === true;
-    if (!moved && !this.dirty && !presenting && !hovering && this.forcedContinuous === 0) {
-      this.stats.gap();
+    if (!moved && !this.dirty && !hovering) {
       return;
     }
-    this.stats.sample(now);
     this.dirty = false;
     this.draw(dt);
     this.flushAfterDraw();
@@ -833,13 +799,12 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
     }
     if (this.controls.update(dt)) {
       changed = true;
-      if (!this.renderer.xr.isPresenting) this.updateDepthRange();
+      this.updateDepthRange();
     }
     if (this.autoRotation) {
       void this.controls.rotate($autoRotationSpeed.get() * dt, 0, false);
       changed = true;
     }
-    this.updateXRGrab();
 
     const pieces = this.wardrobe?.pieces;
     if (pieces) {
@@ -968,13 +933,11 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
   private updateLoop(): void {
     if (!this.renderer) return;
     const hasWork = this.figure !== null || this.pendingOps.length > 0;
-    const xr = this.renderer.xr.isPresenting;
-    const run = hasWork && (xr || (!this.hiddenTab && this.onScreen));
+    const run = hasWork && !this.hiddenTab && this.onScreen;
     if (run === this.running) return;
     this.running = run;
     if (run) {
       this.lastTick = 0;
-      this.stats.gap();
       this.dirty = true;
       this.renderer.setAnimationLoop(this.tick);
     } else {
@@ -995,7 +958,7 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
   }
 
   private resize(): void {
-    if (!this.canvas || this.capturing) return;
+    if (!this.canvas) return;
     const parent = this.canvas.parentElement ?? this.canvas;
     const { width, height } = parent.getBoundingClientRect();
     const w = Math.max(RESIZE_MIN_PX, width);
@@ -1135,7 +1098,6 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
 
     if (!this.opts.shadow) return;
     const fit = fitShadow(box, SHADOW_LIGHT.position, SHADOW_LIGHT.mapSize);
-    this.shadowFit = fit;
     const light = this.light;
     const reach = fit.far / 2;
     const dir = _v.set(...SHADOW_LIGHT.position).normalize();
@@ -1179,25 +1141,6 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
     }
   }
 
-  focusSlot(slot: SlotId | null): void {
-    const figure = this.figure;
-    if (!figure) return;
-    if (!slot) {
-      this.centerModel(true);
-      return;
-    }
-    $focusedSlot.set(slot);
-    const { min, max } = figure.assets.manifest.bounds;
-    const lo = offset(min);
-    const hi = offset(max);
-    const view = slotView(slot, { min: lo, max: hi });
-    const box = new Box3(new Vector3(...view.min), new Vector3(...view.max));
-    const padding = { paddingTop: 0.05, paddingBottom: 0.05, paddingLeft: 0.05, paddingRight: 0.05 };
-    void this.controls.fitToBox(box, true, padding);
-    void this.controls.rotateTo(view.azimuth, figure.assets.manifest.look ? BODY_POLAR : frameStyle(this.opts.cameraStyle, true, 0).polar, true);
-    this.invalidate();
-  }
-
   // --- Animation ----------------------------------------------------------
 
   async playNextAnimation(): Promise<void> {
@@ -1209,45 +1152,14 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
   async playAnimationByName(id: string): Promise<void> {
     await this.director?.play(id);
   }
-  async playPlaylist(ids: string[]): Promise<void> {
-    await this.director?.playChain(ids, true, "playlist");
-  }
-  updatePlaylist(ids: string[]): void {
-    this.director?.updatePlaylist(ids);
-  }
-  stopPlaylistChain(): void {
-    this.director?.stopChain();
-  }
-  jumpChainTo(oneBased: number): void {
-    void this.director?.jump(oneBased);
-  }
   togglePauseAnimation(): void {
     this.director?.togglePause();
-  }
-  pauseAnimation(): void {
-    this.director?.setPaused(true);
-  }
-  playAnimation(): void {
-    this.director?.setPaused(false);
-  }
-  isAnimationPaused(): boolean {
-    const a = this.director?.current;
-    return a ? a.paused : true;
   }
   goToNextTimeScale(): void {
     this.director?.nextTimeScale(TIME_SCALES);
   }
   setAnimationTime(seconds: number): void {
     this.director?.setTime(seconds);
-  }
-  setAnimationTimePercent(percent: number): void {
-    this.director?.setTime(this.getAnimationDuration() * Math.max(0, Math.min(1, percent)));
-  }
-  getAnimationDuration(): number {
-    return this.director?.duration() ?? 0;
-  }
-  getCurrentAnimationTime(): number {
-    return this.director?.time() ?? 0;
   }
 
   // --- View ---------------------------------------------------------------
@@ -1260,60 +1172,6 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
     const canvas = this.canvas;
     const target = canvas?.closest("[data-panel-group]") ?? canvas?.parentElement?.parentElement ?? canvas;
     void target?.requestFullscreen();
-  }
-
-  toggleWatermark(): void {
-    const root = document.documentElement;
-    const off = getComputedStyle(root).getPropertyValue("--model-background-image").trim() === "none";
-    root.style.setProperty("--model-background-image", off ? "url(/model-background.svg)" : "none");
-    $watermark.set(off);
-  }
-
-  mirrorModel(): void {
-    if (!this.figure) return;
-    this.figure.root.scale.x *= -1;
-    this.invalidate();
-  }
-
-  setBackgroundColor(css: string | null): void {
-    const root = document.documentElement;
-    if (css === null) root.style.removeProperty("--temporary-model-background-color");
-    else root.style.setProperty("--temporary-model-background-color", css);
-    $backgroundColor.set(css);
-  }
-
-  toggleShadows(): void {
-    const on = !$shadows.get();
-    $shadows.set(on);
-    for (const part of this.figure?.parts ?? []) part.mesh.castShadow = on && !part.material.state.blended;
-    for (const piece of this.wardrobe?.pieces ?? []) {
-      for (const part of piece.figure.parts) part.mesh.castShadow = on && !part.material.state.blended;
-    }
-    this.invalidate();
-  }
-
-  setEffects(on: boolean): void {
-    $effects.set(on);
-    this.figure?.emitters?.setEnabled(on);
-    for (const piece of this.wardrobe?.pieces ?? []) piece.figure.emitters?.setEnabled(on);
-    this.invalidate();
-  }
-
-  setPhysics(on: boolean): void {
-    $physics.set(on);
-    this.physicsOn = on;
-    const apply = (rig: Figure["rig"]) => {
-      if (!rig) return;
-      if (on) rig.restart();
-      else rig.release();
-    };
-    apply(this.figure?.rig ?? null);
-    for (const piece of this.wardrobe?.pieces ?? []) apply(piece.figure.rig);
-    this.invalidate();
-  }
-
-  toggleSkeleton(): void {
-    this.showSkeleton(!$skeleton.get());
   }
 
   private showSkeleton(on: boolean): void {
@@ -1330,113 +1188,11 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
     this.invalidate();
   }
 
-  toggleAllWireframes(): void {
-    const on = !$wireframe.get();
-    $wireframe.set(on);
-    for (const part of this.figure?.parts ?? []) {
-      part.material.wireframe = on;
-      part.wireframe = on;
-    }
-    this.publishParts();
-    this.invalidate();
-  }
-
-  setAutoRotationSpeed(radiansPerSecond: number): void {
-    $autoRotationSpeed.set(radiansPerSecond);
-    this.autoRotation = radiansPerSecond !== 0;
-    this.invalidate();
-  }
-
-  showAllParts(): void {
-    this.setAllParts(true);
-  }
-  hideAllParts(): void {
-    this.setAllParts(false);
-  }
-
-  /** "All" means everything this look wears: a part of no look can't be switched on. */
-  private setAllParts(visible: boolean): void {
-    for (const part of this.figure?.parts ?? []) part.userVisible = visible ? null : false;
-    this.figure?.refreshVisibility();
-    this.publishParts();
-    this.invalidate();
-  }
 
   // --- Parts --------------------------------------------------------------
 
   private partsOf(hash: number): readonly Part[] {
     return this.figure?.byHash.get(hash) ?? [];
-  }
-
-  toggleMaterialByHash(hash: number): void {
-    for (const part of this.partsOf(hash)) {
-      if (part.shown) part.userVisible = !part.mesh.visible;
-    }
-    this.figure?.refreshVisibility();
-    this.publishParts();
-    this.invalidate();
-  }
-
-  toggleWireframeByHash(hash: number): void {
-    for (const part of this.partsOf(hash)) {
-      part.wireframe = !part.wireframe;
-      part.material.wireframe = part.wireframe;
-    }
-    this.publishParts();
-    this.invalidate();
-  }
-
-  toggleTransparencyByHash(hash: number): void {
-    for (const part of this.partsOf(hash)) part.material.setUserTransparent(!part.material.userTransparent);
-    this.publishParts();
-    this.invalidate();
-  }
-
-  toggleDepthWriteByHash(hash: number): void {
-    for (const part of this.partsOf(hash)) part.material.depthWrite = !part.material.depthWrite;
-    this.publishParts();
-    this.invalidate();
-  }
-
-  setOpacityByHash(hash: number, opacity: number): void {
-    for (const part of this.partsOf(hash)) {
-      if (!part.material.userTransparent) part.material.setUserTransparent(true);
-      part.material.uniforms.uUserOpacity.value = opacity;
-    }
-    this.publishParts();
-    this.invalidate();
-  }
-
-  /** The old texture stays until the new one is uploaded: no flash. */
-  async setTextureByHash(hash: number, dataUrl: string): Promise<void> {
-    const parts = this.partsOf(hash);
-    if (parts.length === 0 || !this.figure) return;
-    const figure = this.figure;
-    const texture = await new TextureLoader().loadAsync(dataUrl);
-    texture.flipY = false;
-    texture.colorSpace = NoColorSpace;
-    texture.wrapS = texture.wrapT = RepeatWrapping;
-    texture.anisotropy = this.anisotropy();
-    this.renderer.initTexture(texture);
-    if (figure !== this.figure) {
-      texture.dispose();
-      return;
-    }
-    figure.assets.own(texture);
-    this.pendingOps.push(() => {
-      for (const part of parts) part.material.uniforms.uT0.value = texture;
-    });
-    await this.nextDrawnFrame();
-  }
-
-  setAutomaticMaterialVisibility(on: boolean): void {
-    $autoVisibility.set(on);
-    if (on && this.figure) {
-      for (const part of this.figure.parts) part.userVisible = null;
-      this.figure.refreshVisibility();
-      this.publishParts();
-      this.invalidate();
-    }
   }
 
   private publishParts(): void {
@@ -1495,16 +1251,6 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
 
   // --- Customization ------------------------------------------------------
 
-  /** Not for the UI, which can only wear choices: a test's hook into the geoset rules. */
-  setGeoset(group: number, value: number): void {
-    const figure = this.figure;
-    if (!figure) return;
-    figure.look.set(group, value);
-    figure.applyGeosets(this.wardrobe ? this.wardrobe.currentGeosets() : figure.look.visible);
-    this.publishParts();
-    this.invalidate();
-  }
-
   private lookHost(figure: Figure): LookHost {
     return {
       composer: this.composer,
@@ -1558,64 +1304,6 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
     else this.earlyOutfit.delete(slot);
   }
 
-  async previewEquip(slot: SlotId, itemId: string | null): Promise<void> {
-    await this.wardrobe?.preview(slot, itemId);
-  }
-
-  prefetchEquip(pieces: readonly (readonly [SlotId, string])[]): void {
-    this.wardrobe?.prefetch(pieces);
-  }
-
-  warmItems(pieces: readonly (readonly [SlotId, string])[], whole: boolean): void {
-    this.wardrobe?.warm(pieces, whole);
-  }
-
-  /**
-   * Every program the catalogue's items use, linked when the page is idle, so a new item
-   * finds them ready: measured, a program it had to wait for cost it 80 to 120 ms. They stay
-   * for the life of the page, a fixed set.
-   */
-  warmPrograms(): void {
-    if (this.programsWarmed || this.opts.lite || !this.opts.interactable) return;
-    this.programsWarmed = true;
-    const { renderer, camera, scene } = this;
-    const geometry = new BufferGeometry();
-    geometry.setAttribute("position", new BufferAttribute(new Float32Array(9), 3));
-    geometry.setAttribute("normal", new BufferAttribute(new Float32Array(9), 3));
-    geometry.setAttribute("uv", new BufferAttribute(new Float32Array(6), 2));
-    geometry.setAttribute("uv1", new BufferAttribute(new Float32Array(6), 2));
-    geometry.setAttribute("skinIndex", boneIndices(new Uint16Array(12)));
-    geometry.setAttribute("skinWeight", new BufferAttribute(new Float32Array(12), 4));
-    const queue = [...CATALOGUE_PROGRAMS];
-    const held: Material[] = (this.warmedPrograms = []);
-    const next = () => {
-      if (this.opts.lite || !this.renderer) return;
-      const row = queue.shift();
-      if (!row) return;
-      const material = new BatchMaterial({ hash: 0, geoset: 0, units: Array.from({ length: row.units }, () => ({ tex: 0, uvSet: 0, wrapS: true, wrapT: true, uvAnim: -1 })), shader: row.shader, blend: row.blend, flags: row.flags, priority: 0, color: -1, opacity: -1 }, true);
-      if (row.blend === 1) material.setShadowCut(whiteTexture());
-      held.push(material);
-      const mesh = new SkinnedMesh(geometry, material);
-      const bone = new Bone();
-      mesh.add(bone);
-      mesh.bind(new Skeleton([bone]));
-      void renderer.compileAsync(mesh, camera, scene).then(idle);
-    };
-    const idle = () => {
-      const ric = (globalThis as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-      if (ric) ric(next, { timeout: 400 });
-      else setTimeout(next, 30);
-    };
-    idle();
-  }
-
-  private programsWarmed = false;
-  private warmedPrograms: Material[] = [];
-
-  setSheathed(sheathed: boolean): void {
-    this.wardrobe?.setStowed(sheathed);
-    this.invalidate();
-  }
 
   // --- The rider ------------------------------------------------------------
 
@@ -1686,39 +1374,7 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
     await this.nextDrawnFrame();
   }
 
-  addFigureCell(el: HTMLElement, opts: Parameters<ViewerEngine["addFigureCell"]>[1]): () => void {
-    let removed = false;
-    let remove: (() => void) | null = null;
-    void this.figureCells().then((cells) => {
-      if (!removed) remove = cells.add(el, { ...opts, bodyId: opts.bodyId ?? this.figure?.id });
-    });
-    return () => {
-      removed = true;
-      remove?.();
-    };
-  }
-
-  async figurePoster(opts: Parameters<ViewerEngine["figurePoster"]>[0], width: number, height: number): Promise<string | null> {
-    return (await this.figureCells()).posterUrl(opts, width, height);
-  }
-
-  private figureCells(): Promise<FigureCells> {
-    this.cellsLoading ??= import("./render/cells").then(({ FigureCells }) => {
-      this.cells = new FigureCells(this.opts.packBase);
-      this.cells.hold = this.cellsHold;
-      return this.cells;
-    });
-    return this.cellsLoading;
-  }
-
-  holdCells(hold: () => boolean): void {
-    this.cellsHold = hold;
-    if (this.cells) this.cells.hold = hold;
-  }
-
   // --- Export -------------------------------------------------------------
-
-  capturing = false;
 
   async exportPNG(scale: number, trim: boolean): Promise<void> {
     const { captureCanvasPng } = await import("./tools/exportImage");
@@ -1726,267 +1382,11 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
     download(blob, `${this.figure?.id ?? "model"}.png`);
   }
 
-  async exportSTL(): Promise<void> {
-    if (!this.figure) return;
-    const { exportStl } = await import("./tools/exportStl");
-    download(await exportStl(this.figure.root), `${this.figure.id}.stl`);
-  }
-
-  async exportGLB(minimal: boolean, removeHidden: boolean): Promise<void> {
-    if (!this.figure) return;
-    const { exportGlb } = await import("./tools/exportGlb");
-    const blob = await exportGlb(this.figure, this.renderer, {
-      base: this.opts.packBase,
-      minimal,
-      removeHidden,
-      currentClip: this.director?.currentId ?? null,
-    });
-    download(blob, `${this.figure.id}.glb`);
-  }
-
-  recordLive(onTick: (seconds: number) => void): { stop(): Promise<void> } {
-    const name = this.figure?.id ?? "model";
-    let stopper: Promise<{ stop(): Promise<Blob | null> }> | null = null;
-    this.forcedContinuous++;
-    stopper = import("./tools/exportMp4").then(({ recordCanvas }) => recordCanvas(this.canvas!, onTick));
-    return {
-      stop: async () => {
-        const recording = await stopper!;
-        const blob = await recording.stop();
-        this.forcedContinuous--;
-        if (blob) download(blob, `${name}.mp4`);
-      },
-    };
-  }
-
-  async exportMP4(opts: {
-    fps: number;
-    signal: AbortSignal;
-    onProgress: (fraction: number, phase: "capture" | "encode") => void;
-  }): Promise<void> {
-    const director = this.director;
-    if (!director?.current || !this.figure) throw new Error("No animation is currently playing");
-    const { renderClipToMp4 } = await import("./tools/exportMp4");
-    const name = `${this.figure.id}.mp4`;
-    this.renderer.setAnimationLoop(null);
-    this.running = false;
-    this.capturing = true;
-    try {
-      const clip = director.current;
-      const keepTime = clip.time;
-      const keepPaused = clip.paused;
-      clip.paused = false;
-      clip.time = 0;
-      const seconds = clip.getClip().duration / (this.figure.mixer.timeScale || 1);
-      const blob = await renderClipToMp4(this.canvas!, this.renderer, seconds, opts, (dt) => {
-        this.advance(dt);
-        this.draw(dt);
-      });
-      clip.time = keepTime;
-      clip.paused = keepPaused;
-      if (blob) download(blob, name);
-    } finally {
-      this.capturing = false;
-      this.updateLoop();
-      this.scheduleResize();
-    }
-  }
-
   // --- XR -----------------------------------------------------------------
-
-  private async probeXR(): Promise<void> {
-    const xr = (navigator as Navigator & { xr?: XRSystem }).xr;
-    if (!xr) return;
-    try {
-      this.xrSupported = (await xr.isSessionSupported("immersive-vr")) || (await xr.isSessionSupported("immersive-ar"));
-    } catch {
-      this.xrSupported = false;
-    }
-  }
-
-  isXRAvailable(): boolean {
-    return this.xrSupported;
-  }
-
-  async startXR(): Promise<void> {
-    if (this.xrSession) {
-      await this.xrSession.end();
-      return;
-    }
-    const xr = (navigator as Navigator & { xr?: XRSystem }).xr;
-    if (!xr) throw new Error("WebXR is not available");
-    if (!this.xrGrab.ready) {
-      const { enableXRControllers } = await import("./tools/xr");
-      enableXRControllers(this.renderer, this.scene, this.xrGrab, () => this.figure?.root ?? null);
-      this.xrGrab.ready = true;
-    }
-    const mode = (await xr.isSessionSupported("immersive-vr")) ? "immersive-vr" : "immersive-ar";
-    const session = await xr.requestSession(mode, { optionalFeatures: ["local-floor", "bounded-floor", "layers"] });
-    session.addEventListener("end", () => {
-      this.xrSession = null;
-      this.updateLoop();
-    });
-    await this.renderer.xr.setSession(session);
-    this.xrSession = session;
-    this.updateLoop();
-  }
-
-  private updateXRGrab(): void {
-    const active = this.xrGrab.active;
-    const root = this.figure?.root;
-    if (active && root) {
-      root.position.copy(active.position).sub(this.xrGrab.offset);
-    }
-  }
 
   // --- Numbers ------------------------------------------------------------
 
-  getFrameStats(): FrameStats | null {
-    return this.stats.read();
-  }
-
-  resetFrameStats(): void {
-    this.stats.reset();
-  }
-
-  gpu(): { geometries: number; textures: number; programs: number; calls: number; triangles: number } {
-    const info = this.renderer.info;
-    return {
-      geometries: info.memory.geometries,
-      textures: info.memory.textures,
-      programs: info.programs?.length ?? 0,
-      calls: info.render.calls,
-      triangles: info.render.triangles,
-    };
-  }
-
-  frames(): number {
-    return this.frameCount;
-  }
-
-  lastLoadMs(): number {
-    return this.loadMs;
-  }
-
-  lastLoadBytes(): number {
-    return this.loadBytes;
-  }
-
-  /** What the automated proofs read. Nothing in the site uses this. */
-  readonly internals = {
-    tier: () => this.tier,
-    running: () => this.running,
-    compositeRuns: () => this.composer.runs,
-    wardrobeApplied: () => this.wardrobe?.applied ?? 0,
-    packQueue: () => queueState(),
-    shadow: () => this.shadowFit,
-    shadowMatrix: () => [...this.light.shadow.matrix.elements],
-    depth: () => ({ near: this.camera.near, far: this.camera.far }),
-    camera: () => ({ fov: this.camera.fov, position: this.camera.position.toArray(), distance: this.controls.distance, azimuth: this.controls.azimuthAngle, polar: this.controls.polarAngle }),
-    controls: () => ({
-      minDistance: this.controls.minDistance,
-      maxDistance: this.controls.maxDistance,
-      smoothTime: this.controls.smoothTime,
-      draggingSmoothTime: this.controls.draggingSmoothTime,
-      dollySpeed: this.controls.dollySpeed,
-      truckSpeed: this.controls.truckSpeed,
-      restThreshold: this.controls.restThreshold,
-      dollyToCursor: this.controls.dollyToCursor,
-      boundaryEnclosesCamera: this.controls.boundaryEnclosesCamera,
-    }),
-    rendererName: () => this.rendererName(),
-    pixelRatio: () => this.renderer.getPixelRatio(),
-    anisotropy: () => this.anisotropy(),
-    textures: () => this.figure?.allTextures().map((t) => t.anisotropy) ?? [],
-    drawOnce: () => {
-      this.dirty = true;
-    },
-    forceContinuous: (on: boolean) => {
-      this.forcedContinuous = Math.max(0, this.forcedContinuous + (on ? 1 : -1));
-    },
-    timeScale: () => this.figure?.mixer.timeScale ?? 1,
-    visibleGeosets: () => this.figure?.parts.filter((p) => p.mesh.visible).map((p) => p.extras.geoset) ?? [],
-    pieces: () => this.wardrobe?.pieces.map((p) => ({
-      kind: p.kind,
-      id: p.figure.id,
-      mirrored: p.mirrored,
-      attached: p.node.parent !== null,
-      parent: p.node.parent?.name,
-      det: p.figure.parts[0]?.mesh.matrixWorld.determinant() ?? 0,
-    })) ?? [],
-    clipsFetched: () => this.figure?.assets.clips.fetched ?? 0,
-    clipCached: (id: string) => !!this.figure?.assets.clips.cached(id),
-    tickNoDraw: (dt: number) => this.advance(dt),
-    cells: () => this.cells,
-    setTier: (t: number) => this.setTier(t),
-    programsInUse: () => new Set(this.figure?.parts.map((p) => p.material.combiner) ?? []).size,
-    effects: () => [this.figure?.emitters?.stats(), ...(this.wardrobe?.pieces ?? []).map((p) => p.figure.emitters?.stats())].filter(Boolean),
-    rigs: () => [this.figure?.rig, ...(this.wardrobe?.pieces ?? []).map((p) => p.figure.rig)].filter((r): r is NonNullable<typeof r> => !!r),
-  };
-
   // --- Input --------------------------------------------------------------
-
-  private onKey(e: KeyboardEvent): void {
-    if (this.capturing) return;
-    const target = e.target as HTMLElement | null;
-    const action = resolveShortcut({
-      code: e.code,
-      ctrlKey: e.ctrlKey,
-      metaKey: e.metaKey,
-      altKey: e.altKey,
-      targetTag: target?.tagName ?? "",
-      ignoreArrows: target?.getAttribute?.("data-ignore-arrows-shortcuts") === "true",
-    });
-    switch (action) {
-      case "pause":
-        e.preventDefault();
-        this.togglePauseAnimation();
-        break;
-      case "timeScale":
-        e.preventDefault();
-        this.goToNextTimeScale();
-        break;
-      case "next":
-        void this.playNextAnimation();
-        break;
-      case "previous":
-        void this.playPreviousAnimation();
-        break;
-      case "stepBack":
-        if (this.director?.current) this.setAnimationTime(this.director.time() - SCRUB_STEP_S);
-        break;
-      case "stepForward":
-        if (this.director?.current) this.setAnimationTime(this.director.time() + SCRUB_STEP_S);
-        break;
-      case "fullscreen":
-        this.fullscreen();
-        break;
-      case "png":
-        e.preventDefault();
-        void this.exportPNG(2, false);
-        break;
-      default:
-        break;
-    }
-  }
-
-  private exposeWindowApi(): void {
-    if (!this.opts.interactable) return;
-    const names = [
-      "playNextAnimation", "playPreviousAnimation", "playAnimationByName", "playPlaylist", "updatePlaylist",
-      "stopPlaylistChain", "jumpChainTo", "isAnimationPaused", "togglePauseAnimation", "goToNextTimeScale",
-      "setAnimationTime", "setAnimationTimePercent", "fullscreen", "toggleWatermark", "mirrorModel",
-      "setBackgroundColor", "centerModel", "exportPNG", "exportSTL", "exportGLB", "getAnimationDuration",
-      "toggleShadows", "setEffects", "setPhysics", "toggleMaterialByHash", "toggleWireframeByHash", "toggleTransparencyByHash",
-      "toggleDepthWriteByHash", "setOpacityByHash", "setAutomaticMaterialVisibility", "loadModel", "toggleSkeleton",
-      "toggleAllWireframes", "setAutoRotationSpeed", "showAllParts", "hideAllParts", "pauseAnimation", "playAnimation",
-      "setTextureByHash", "getCurrentAnimationTime", "getFrameStats", "resetFrameStats", "startXR",
-    ] as const;
-    const w = window as unknown as Record<string, unknown>;
-    for (const name of names) {
-      w[name] = (this[name] as (...args: unknown[]) => unknown).bind(this);
-    }
-  }
 
   // --- Teardown -----------------------------------------------------------
 
@@ -2007,10 +1407,7 @@ export class EclipseEngine implements ViewerEngine, EngineDebug {
     this.figure?.dispose();
     this.figure = null;
     this.outline?.dispose();
-    this.cells?.dispose();
     this.composer?.dispose();
-    for (const m of this.warmedPrograms) m.dispose();
-    this.warmedPrograms = [];
     this.controls?.dispose();
     this.ground?.geometry.dispose();
     (this.ground?.material as ShadowMaterial | undefined)?.dispose();

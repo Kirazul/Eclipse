@@ -264,19 +264,6 @@ export class FigureEmitters {
     return changed;
   }
 
-  /** For tests and the frame budget. */
-  stats(): { emitters: number; ribbons: number; live: number; drawn: number; segments: number } {
-    let live = 0;
-    let drawn = 0;
-    let segments = 0;
-    for (const s of this.particles) {
-      live += s.sim.live;
-      drawn += s.sim.drawn;
-    }
-    for (const s of this.ribbons) segments += s.sim.segments;
-    return { emitters: this.particles.length, ribbons: this.ribbons.length, live, drawn, segments };
-  }
-
   dispose(): void {
     this.root.removeFromParent();
     for (const s of this.particles) s.draw.dispose();

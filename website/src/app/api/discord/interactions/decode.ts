@@ -21,7 +21,7 @@ export function decodeReply(text: string, { quiet, t }: { quiet: boolean; t: T }
 
   const display = (id: number) => t("bot.decode.display", { id });
   const lines: string[] = [];
-  const race = r.raceKey ? term(t, "race", r.raceKey, r.race ?? r.raceKey) : r.race;
+  const race = r.raceKey ? term(t, "race", r.raceKey, r.race ?? r.raceKey) : r.race && plain(r.race);
   if (race) lines.push(`**${t("bot.decode.race")}** · ${race}${r.sex ? `, ${term(t, "sex", r.sex)}` : ""}`);
   if (r.morph) lines.push(`**${t("bot.decode.morph")}** · ${r.morphName ? plain(r.morphName) : display(r.morph)}`);
   for (const s of r.slots) {

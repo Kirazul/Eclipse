@@ -15,17 +15,27 @@ export function commentPage(param: string | string[] | undefined): number {
   return page <= MAX_COMMENT_PAGE ? page : 1;
 }
 
+/** Without the spaces and line breaks around it. / +$/ would cost a long run of blanks its length squared. */
+function trimBlanks(text: string): string {
+  const blank = (at: number) => text[at] === " " || text[at] === "\n";
+  let start = 0;
+  let end = text.length;
+  while (start < end && blank(start)) start += 1;
+  while (end > start && blank(end - 1)) end -= 1;
+  return text.slice(start, end);
+}
+
 /**
  * Text as the database stores a comment or a description: trimmed, with plain line
  * breaks, at most one blank line in a row, and no invisible control characters.
  */
-export const cleanText = (text: string) =>
+export const cleanText = (text: string) => trimBlanks(
   text
     .replace(/\r\n?/g, "\n")
     .replace(/\t/g, " ")
-    .replace(/[\u0001-\u0008\u000b-\u001f\u007f]/g, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .replace(/^[ \n]+|[ \n]+$/g, "");
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
+    .replace(/\n{3,}/g, "\n\n"),
+);
 
 export const commentSchema = z
   .string()

@@ -1,6 +1,6 @@
 import type { ItemHit, ResolvedOutfit } from "@/lib/catalog";
 import { emptyOutfit, encodeOutfit, type Outfit } from "@/lib/codec/outfit";
-import { RACE_BY_ID, VISIBLE_SLOTS } from "@/lib/domain";
+import { byName, RACE_BY_ID, VISIBLE_SLOTS } from "@/lib/domain";
 import { CLASSIC_FALLBACK } from "@/lib/viewer/figure";
 
 /** Who wears the rack: any race the 3D bodies have, and its appearance. */
@@ -13,8 +13,8 @@ export interface DressingLook {
   choices?: [number, number][] | null;
 }
 
-const CLASSIC_ID: Readonly<Record<string, number>> = Object.fromEntries(
-  Object.entries(RACE_BY_ID).map(([id, key]) => [key, Number(id)]),
+const CLASSIC_ID: Readonly<Record<string, number>> = byName(
+  Object.fromEntries(Object.entries(RACE_BY_ID).map(([id, key]) => [key, Number(id)])),
 );
 
 /** A classic look line with the default appearance, which every classic body has. */
