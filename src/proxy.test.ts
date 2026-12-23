@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://stub.supabase.co");
 vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "stub-key");
 
-const { middleware } = await import("./middleware");
+const { proxy } = await import("./proxy");
 
-const visit = (path: string) => middleware(new NextRequest(`https://site.test${path}`));
+const visit = (path: string) => proxy(new NextRequest(`https://site.test${path}`));
 
 // Supabase sends a sign-in to the Site URL, the bare home page, when it does not
 // recognise the address it was asked to use. That page must not swallow the result.

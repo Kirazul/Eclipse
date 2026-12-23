@@ -102,13 +102,14 @@ export function AppearancePanel({ onBody }: { onBody: (bodyId: string) => void }
   const look = useStore($look);
   const engine = useStore($engine);
   const t = useTranslations("viewer");
-  const [tabId, setTabId] = useState<number | null>(null);
+  // With the body it was picked on: another body opens on its own first tab.
+  const [picked, setPicked] = useState<{ body: string; tab: number } | null>(null);
+  const tabId = picked && picked.body === manifest?.id ? picked.tab : null;
 
   // Fetched when the panel opens, never with the figure: it is the size of a texture.
   useEffect(() => {
     if (engine && manifest?.customization && data?.id !== manifest.id) void engine.loadCustomization();
   }, [engine, manifest, data?.id]);
-  useEffect(() => setTabId(null), [manifest?.id]);
 
   const tabs = data?.tabs ?? [];
   const activeTab = tabs.find((t) => t.id === tabId)?.id ?? tabs[0]?.id ?? null;
@@ -130,7 +131,7 @@ export function AppearancePanel({ onBody }: { onBody: (bodyId: string) => void }
       {tabs.length > 1 && (
         <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("category")}>
           {tabs.map((t) => (
-            <button key={t.id} type="button" aria-pressed={t.id === activeTab} className="pill" onClick={() => setTabId(t.id)}>
+            <button key={t.id} type="button" aria-pressed={t.id === activeTab} className="pill" onClick={() => setPicked({ body: manifest.id, tab: t.id })}>
               {tabLabel(t.name)}
             </button>
           ))}

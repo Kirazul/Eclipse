@@ -5,7 +5,7 @@ import { supabaseConfigured, supabaseKey, supabaseUrl } from "@/lib/supabase/con
 // Server Components cannot write cookies, so one that refreshed an expired token
 // would throw the new token away and sign the visitor out. This runs first and
 // keeps it. A visitor with no Supabase cookie has no session to refresh.
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   // Supabase uses its Site URL, this page, when it does not recognise the address it
   // was given. Nothing here reads a sign-in's result, so pass it to the page that does.
   const { pathname, searchParams } = request.nextUrl;
