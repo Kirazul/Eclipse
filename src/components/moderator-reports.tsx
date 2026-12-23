@@ -25,9 +25,13 @@ export function ModeratorReports({ id }: { id: string }) {
   useEffect(() => {
     if (!moderator) return;
     let current = true;
-    openReportsFor(id).then((r) => {
-      if (current) setOpen(r);
-    });
+    openReportsFor(id).then(
+      (r) => {
+        if (current) setOpen(r);
+      },
+      // No answer: nothing to show, and /moderation still lists them.
+      () => {},
+    );
     return () => {
       current = false;
     };

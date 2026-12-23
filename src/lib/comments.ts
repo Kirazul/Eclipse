@@ -23,7 +23,7 @@ export const cleanText = (text: string) =>
   text
     .replace(/\r\n?/g, "\n")
     .replace(/\t/g, " ")
-    .replace(/[\u0001-\u0008\u000b-\u001f\u007f]/g, "")
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
     .replace(/\n{3,}/g, "\n\n")
     .replace(/^[ \n]+|[ \n]+$/g, "");
 

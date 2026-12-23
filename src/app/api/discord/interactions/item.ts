@@ -63,7 +63,7 @@ export function itemAnswer(text: string, t: T): Reply {
   const exact = hits.filter((h) => h.name.toLowerCase() === typed.toLowerCase());
   if (exact.length === 1) return itemReply(exact[0], t);
   if (hits.length === 1) return itemReply(hits[0], t);
-  if (!hits.length) return say(t("bot.item.noName", { name: typed.slice(0, 100) }));
+  if (!hits.length) return say(t("bot.item.noName", { name: plain(typed.slice(0, 100)) }));
   const shown = exact.length > 1 ? exact : hits;
   const lines = shown.slice(0, LISTED).map((h) => `${plain(h.name)} · ${slotLabel(h, t)} · \`${h.id}\``);
   const more = shown.length <= LISTED
