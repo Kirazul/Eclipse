@@ -65,8 +65,9 @@ export function accountStore(fetchAccount: () => Promise<Account | null>, signed
 const store = accountStore(
   async () => {
     const r = await fetch("/api/account");
-    const body = r.ok ? ((await r.json()) as { account: Account | null }) : null;
-    return body?.account ?? null;
+    // A server error is not an answer, so it must not read as signed out.
+    if (!r.ok) throw new Error(String(r.status));
+    return ((await r.json()) as { account: Account | null }).account;
   },
   () => SESSION_COOKIE.test(document.cookie),
 );

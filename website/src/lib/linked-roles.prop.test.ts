@@ -14,8 +14,8 @@ vi.mock("@/lib/data/admin", () => ({
   adminConfigured: () => true,
   discordLinkSave: async (player: string) => (db.push(`save ${player}`), saves ? { looks: 1, upvotes: 0, name: null } : null),
   discordLinks: async () => links,
-  discordLinkTokens: async (player: string) => void db.push(`tokens ${player}`),
-  discordLinkForget: async (player: string) => void db.push(`forget ${player}`),
+  discordLinkTokens: async (player: string) => !!db.push(`tokens ${player}`),
+  discordLinkForget: async (player: string) => !!db.push(`forget ${player}`),
 }));
 
 type Answer = "ok" | "gone" | "limited" | "down" | "our fault" | "throws" | "not json";

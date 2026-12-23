@@ -48,9 +48,11 @@ function CarriedPicture({ picture, alt }: { picture: CodePicture; alt: string })
  * `state` is null until the account's own copy of the look has been looked up, and
  * `signedIn` false when there is no account to look in.
  */
-function KeepForm({ code, state, carried, signedIn, remixOf, onSaved }: {
-  /** Null until a valid loadout code is pasted. */
+function KeepForm({ code, reading, state, carried, signedIn, remixOf, onSaved }: {
+  /** Null until a valid loadout code is pasted and read. */
   code: string | null;
+  /** True while the pasted text is still being read. */
+  reading: boolean;
   state: LoadoutState | null;
   /** The picture the pasted code carried, shown at once and kept with the loadout. */
   carried: CodePicture | null;
@@ -159,7 +161,7 @@ function KeepForm({ code, state, carried, signedIn, remixOf, onSaved }: {
         {!signedIn ? (
           <p className="text-xs text-ink-faint">{t("signInFirst")}</p>
         ) : !code ? (
-          <p className="text-xs text-ink-faint">{t("pasteFirst")}</p>
+          !reading && <p className="text-xs text-ink-faint">{t("pasteFirst")}</p>
         ) : saved && saved.code === code && !pending && (
           <p role="status" className="text-xs text-good">
             {saved.isPublic && saved.lookId
@@ -268,7 +270,10 @@ export function Decoder({ initial = "", canPublish = false, signedIn = false, re
     const first = splitCode(initial);
     return first.picture ? { look: first.look, picture: first.picture } : null;
   });
-  const [result, setResult] = useState<InspectResult | null>(null);
+  // The last answer, with the text it is about: it stays on screen while a newer text is read.
+  const [read, setRead] = useState<{ text: string; result: InspectResult } | null>(null);
+  const result = read?.result ?? null;
+  const current = read?.text === text;
   // Slots handed back to the wearer's gear, as the game's own slot clear does. A new code starts with none.
   const [removed, setRemoved] = useState<number[]>([]);
   // The account's copy of the look, with the code it was looked up for.
@@ -281,20 +286,23 @@ export function Decoder({ initial = "", canPublish = false, signedIn = false, re
     const split = splitCode(next);
     const look = next.includes("~") ? split.look : next;
     setText(look);
-    if (!look.trim()) setResult(null);
+    if (!look.trim()) setRead(null);
     // A picture is of the look it came with: it goes when the look in the box changes.
     setHeld((was) => (split.picture ? { look, picture: split.picture } : was && was.look === look.trim() ? was : null));
     setRemoved([]);
   }
 
   const outfit = result?.kind === "outfit" ? result : null;
-  const code = useMemo(() => {
+  const shownCode = useMemo(() => {
     if (!outfit) return null;
     const slots = Object.fromEntries(
       Object.entries(outfit.outfit.slots).filter(([s]) => !removed.includes(Number(s))),
     );
     return encodeOutfit({ ...outfit.outfit, slots });
   }, [outfit, removed]);
+  // The code in the box, once read: until then the look on screen is the one before it, which
+  // must not be saved, looked up or paired with the new code's picture.
+  const code = current ? shownCode : null;
   const untouched = text === initial && removed.length === 0;
   // The code's own picture, while the look is still the one it was pasted with.
   const carried = held && held.look === text.trim() && removed.length === 0 ? held.picture : null;
@@ -321,7 +329,7 @@ export function Decoder({ initial = "", canPublish = false, signedIn = false, re
       } catch {
         next = { kind: "error", error: unreachable };
       }
-      if (wanted) setResult(next);
+      if (wanted) setRead({ text, result: next });
     }), 150);
     return () => {
       wanted = false;
@@ -345,6 +353,11 @@ export function Decoder({ initial = "", canPublish = false, signedIn = false, re
     } catch {
       toast.error(t("clipboardRefused"));
     }
+  }
+
+  function remove(slot: number) {
+    // A slot of the look before the one in the box is not the new look's to lose.
+    if (current) setRemoved((r) => [...r, slot]);
   }
 
   function kept() {
@@ -375,19 +388,19 @@ export function Decoder({ initial = "", canPublish = false, signedIn = false, re
         {result?.kind === "error" && <p role="alert" className="text-sm text-bad">{result.error}</p>}
         {result && result.kind !== "error" && <p className="text-sm text-good">{t("valid", { kind: result.kind })}</p>}
       </div>
-      {result?.kind === "world" ? (
-        <WorldResultView result={result} code={text.trim()} />
+      {read && result?.kind === "world" ? (
+        <WorldResultView result={result} code={read.text.trim()} />
       ) : canPublish ? (
         // The form shows before a code is pasted and stays mounted across pastes, so what was typed is kept.
         <div className="grid gap-4 lg:grid-cols-2">
-          {outfit && code ? (
+          {outfit && shownCode ? (
             <OutfitPanel
               result={outfit}
-              code={code}
+              code={shownCode}
               removed={removed}
-              onRemove={(s) => setRemoved((r) => [...r, s])}
-              carried={carried}
-              stored={removed.length === 0 ? (state?.picture ?? null) : null}
+              onRemove={remove}
+              carried={current ? carried : null}
+              stored={current && removed.length === 0 ? (state?.picture ?? null) : null}
             />
           ) : (
             <EmptyPanel />
@@ -397,6 +410,7 @@ export function Decoder({ initial = "", canPublish = false, signedIn = false, re
             <KeepForm
               key={untouched && saved ? "saved" : "code"}
               code={untouched && saved && !code ? initial : code}
+              reading={!current && text.trim() !== ""}
               state={state}
               carried={carried}
               signedIn={signedIn}
@@ -406,8 +420,8 @@ export function Decoder({ initial = "", canPublish = false, signedIn = false, re
           </section>
         </div>
       ) : (
-        outfit && code && (
-          <OutfitPanel result={outfit} code={code} removed={removed} onRemove={(s) => setRemoved((r) => [...r, s])} carried={carried} stored={null} />
+        outfit && shownCode && (
+          <OutfitPanel result={outfit} code={shownCode} removed={removed} onRemove={remove} carried={current ? carried : null} stored={null} />
         )
       )}
     </div>
