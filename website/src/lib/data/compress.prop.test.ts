@@ -25,6 +25,15 @@ describe("a screenshot's stored copies", () => {
     );
   });
 
+  it("are none for a kind of picture nobody sends, though the image library would open it", async () => {
+    const drawn = sharp({ create: { width: 20, height: 20, channels: 3, background: "#345" } });
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20"/></svg>');
+    for (const other of [svg, await drawn.clone().tiff().toBuffer(), await drawn.clone().gif().toBuffer(), await drawn.clone().avif().toBuffer()]) {
+      expect((await sharp(other).metadata()).width).toBe(20);
+      expect(await compressScreenshot(other)).toBeNull();
+    }
+  });
+
   it("are none, not an error, for bytes that are no picture", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
     const heads = fc.constantFrom([], [0xff, 0xd8, 0xff], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], [0x52, 0x49, 0x46, 0x46]);

@@ -75,7 +75,7 @@ vi.mock("@/lib/data", () => ({
     live: true,
     listOutfits: async () => ({ posts: state.posts, total: state.posts.length * 9 }),
     listCreators: async () => state.people,
-    filterValues: async (): Promise<FilterValues> => ({ classes: [...CLASSES], armor: ["mail"], races: ["orc"], sexes: ["male"] }),
+    filterValues: async (): Promise<FilterValues> => ({ classes: [...CLASSES], armor: ["mail"], races: ["orc"], sexes: ["male"], categories: ["Armor"] }),
     getCreator: async () => state.creator,
     lookOfTheWeek: async () => (state.posts[0] ? { post: state.posts[0], votes: 5 } : null),
     getAccount: async () => (state.signedIn ? { id: "me", name: "Kira", avatar: null, provider: "discord", moderator: state.moderator } : null),

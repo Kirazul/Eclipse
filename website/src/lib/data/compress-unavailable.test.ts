@@ -10,7 +10,7 @@ vi.mock("sharp", () => {
 it("does not need the image library until a screenshot is uploaded", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const { compressScreenshot } = await import("./compress");
-  expect(await compressScreenshot(Buffer.from("a capture"))).toBeNull();
+  expect(await compressScreenshot(Buffer.from([0xff, 0xd8, 0xff]))).toBeNull();
   expect(console.error).toHaveBeenCalled();
 });
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { pictureType } from "@/lib/codec/picture";
 
 // Every stored screenshot comes through here, so a capture's size, format and
 // metadata are the site's choice and not the uploader's. Measured on game art
@@ -59,8 +60,13 @@ export async function smallCopy(thumb: Buffer): Promise<Buffer | null> {
   }
 }
 
-/** A capture's three stored copies, or null when its bytes are not an image. */
+/**
+ * A capture's three stored copies, or null when its bytes are not a JPEG, a PNG or a WebP.
+ * Asked first: the image library also opens SVG, TIFF and more, and bytes from a game or a
+ * Discord post have no business reaching those readers.
+ */
 export async function compressScreenshot(input: Buffer) {
+  if (!pictureType(input)) return null;
   try {
     const [full, thumb, small] = await Promise.all([encode(input, FULL), encode(input, THUMB), encode(input, SMALL)]);
     return { full, thumb, small };

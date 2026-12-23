@@ -54,9 +54,11 @@ type Category = (typeof CATEGORIES)[number];
 
 /** One menu for what a look contains. It stays open so several tags can be set in one go. */
 function TagMenu({
-  category, pictures, onCategory, onPictures,
+  category, categories, pictures, onCategory, onPictures,
 }: {
   category: Category | null;
+  /** Those some public look has. */
+  categories: readonly Category[];
   pictures: boolean;
   onCategory: (value: Category) => void;
   onPictures: () => void;
@@ -92,9 +94,13 @@ function TagMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-48">
         {item(pictures, t("filters.pictures"), onPictures)}
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel>{t("filters.changes")}</DropdownMenuLabel>
-        {CATEGORIES.map((c) => item(category === c, term(t, "category", c), () => onCategory(c)))}
+        {categories.length > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>{t("filters.changes")}</DropdownMenuLabel>
+          </>
+        )}
+        {categories.map((c) => item(category === c, term(t, "category", c), () => onCategory(c)))}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -135,6 +141,7 @@ export function OutfitFilters({ count, live, values }: { count: number; live: bo
         {live && (
           <TagMenu
             category={f.category}
+            categories={offered(CATEGORIES, values.categories, f.category)}
             pictures={f.pictures}
             onCategory={(c) => set({ category: f.category === c ? null : c })}
             onPictures={() => set({ pictures: !f.pictures })}

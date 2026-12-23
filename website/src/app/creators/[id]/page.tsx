@@ -10,7 +10,7 @@ import { cache } from "react";
 import { createSerializer, type SearchParams } from "nuqs/server";
 import { Avatar } from "@/components/avatar";
 import { CopyButton } from "@/components/copy-button";
-import { Pager, PublishButton } from "@/components/hub";
+import { backToLastPage, Pager, PublishButton } from "@/components/hub";
 import { OutfitCard } from "@/components/outfit-card";
 import { sizedAvatar } from "@/lib/avatar";
 import { badgesOf } from "@/lib/badges";
@@ -68,6 +68,7 @@ export default async function CreatorPage({ params, searchParams }: Props) {
   const best = top.posts[0] ?? null;
   const weekly = week?.post.authorId === creator.id ? week.post : null;
   const base = `/creators/${creator.id}`;
+  backToLastPage(base, { ...filters, sort }, total);
   const link = (change: { class?: ClassName | null; sort?: "newest" | "top" }) =>
     serialize(base, { class: filters.class, sort, ...change });
 

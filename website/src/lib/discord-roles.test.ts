@@ -8,6 +8,7 @@ const GUILD = "1111111111111111111";
 const WEEK = "3333333333333333333";
 
 let holder: string | null = null;
+const leaving = new Set<string>();
 let lookOwner: Record<string, string | null> = {};
 vi.mock("@/lib/data/admin", () => ({
   adminConfigured: () => true,
@@ -15,8 +16,12 @@ vi.mock("@/lib/data/admin", () => ({
   swapRoleHolder: async (_: string, next: string | null) => {
     const previous = holder;
     holder = next;
+    if (next) leaving.delete(next);
+    if (previous && previous !== next) leaving.add(previous);
     return previous;
   },
+  roleLeaving: async () => [...leaving],
+  roleLeft: async (_: string, member: string) => void leaving.delete(member),
 }));
 
 const roles = await import("./discord-roles");
@@ -26,6 +31,7 @@ let status = 204;
 
 beforeEach(() => {
   holder = null;
+  leaving.clear();
   lookOwner = { "look-1": WINNER, "set-1": null };
   calls.length = 0;
   status = 204;
