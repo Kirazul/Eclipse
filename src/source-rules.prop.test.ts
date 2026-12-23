@@ -202,3 +202,25 @@ describe("what the browser is asked to keep", () => {
     }
   });
 });
+
+describe("the property tests", () => {
+  // fc.assert answers with a promise: one nobody waits for can fail after its test has passed.
+  it("wait for what they assert", () => {
+    const tests = ["src", "packages/engine/test", "packages/format/test"].flatMap((dir) =>
+      readdirSync(dir, { recursive: true, encoding: "utf8" }).map((f) => `${dir}/${f.replaceAll("\\", "/")}`).filter((f) => f.endsWith(".test.ts")));
+    const loose: string[] = [];
+    let asserts = 0;
+    for (const name of tests) {
+      const tree = ts.createSourceFile(name, readFileSync(name, "utf8"), ts.ScriptTarget.Latest, true);
+      walk(tree, (n) => {
+        if (!ts.isCallExpression(n) || n.expression.getText() !== "fc.assert") return;
+        asserts += 1;
+        if (!ts.isAwaitExpression(n.parent) && !ts.isReturnStatement(n.parent) && !ts.isArrowFunction(n.parent)) {
+          loose.push(`${name}:${tree.getLineAndCharacterOfPosition(n.getStart()).line + 1}`);
+        }
+      });
+    }
+    expect(asserts).toBeGreaterThan(0);
+    expect(loose).toEqual([]);
+  });
+});

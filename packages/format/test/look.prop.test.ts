@@ -1,8 +1,8 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
-  chosenOf, decodeLook, drawnChoice, encodeLook, itemOfRow, lookBoneSets, lookGeosets, lookPaint, lookParts, ownedGeosets, packUrl,
-  POSTER, randomLook, settleLook, SHEET, sheetRect, SLOT_GEOSET_GROUPS, toStraightAlpha, type CustomChoice, type CustomOption, type ItemRow, type Look,
+  chosenOf, decodeLook, drawnChoice, lookBoneSets, lookGeosets, lookPaint, lookParts, ownedGeosets, packUrl,
+  randomLook, settleLook, SLOT_GEOSET_GROUPS, toStraightAlpha, type CustomChoice, type CustomOption, type Look,
 } from "../src/index";
 
 const small = fc.nat({ max: 6 });
@@ -35,6 +35,10 @@ const options = fc
 const anyLook = fc.dictionary(id.map(String), fc.nat({ max: 40 }), { noNullPrototype: true }) as fc.Arbitrary<Look>;
 const offers = (o: CustomOption, c: CustomChoice | undefined) => c === undefined ? o.choices.length === 0 : o.choices.includes(c);
 
+/** What a shared link holds: the choices that differ from the default look, as `<option>.<choice>,...`. */
+const linkOf = (look: Look, defaults: Look) =>
+  Object.keys(look).map(Number).filter((o) => look[o] !== defaults[o]).map((o) => `${o}.${look[o]}`).join(",");
+
 describe("a body's look", () => {
   it("is always one the body offers, and settles at once", async () => {
     await fc.assert(
@@ -56,7 +60,7 @@ describe("a body's look", () => {
       fc.property(options, anyLook, anyLook, link, (opts, look, first, text) => {
         const settled = settleLook(opts, look);
         const defaults = settleLook(opts, first);
-        expect(decodeLook(encodeLook(settled, defaults), opts, defaults)).toEqual(settled);
+        expect(decodeLook(linkOf(settled, defaults), opts, defaults)).toEqual(settled);
         const read = decodeLook(text, opts, defaults);
         expect(settleLook(opts, read)).toEqual(read);
       }),
@@ -101,30 +105,7 @@ describe("a body's look", () => {
   });
 });
 
-describe("a poster sheet", () => {
-  it("gives every slot its own cell, side by side and inside the sheet", () => {
-    for (const size of Object.values(POSTER)) {
-      const cells = Array.from({ length: SHEET.count }, (_, at) => sheetRect(at, size));
-      expect(new Set(cells.map((c) => `${c.x},${c.y}`)).size).toBe(SHEET.count);
-      for (const c of cells) {
-        expect([c.x % size.width, c.y % size.height, c.width, c.height]).toEqual([0, 0, size.width, size.height]);
-        expect(c.x + c.width <= SHEET.cols * size.width && c.y + c.height <= SHEET.rows * size.height).toBe(true);
-      }
-    }
-  });
-
-  it("holds a row's poster on the page and in the cell its place says", async () => {
-    await fc.assert(
-      fc.property(fc.nat({ max: 2000 }), fc.integer({ min: 1, max: 999_999 }), (index, display) => {
-        const pages = Array.from({ length: Math.ceil(2001 / SHEET.count) }, (_, i) => `sheet${i}`);
-        const entry = itemOfRow([display, "Hood", "icon", 0, 0, [], "poster"] as unknown as ItemRow, "retail", "head", index, { male: pages });
-        const [page, at] = entry.sheet!;
-        expect(Number(page.slice(5)) * SHEET.count + at).toBe(index);
-        expect(entry.id).toBe(`item-${display}`);
-      }),
-    );
-  });
-
+describe("a saved picture", () => {
   it("shows on black what the canvas showed, for every colour and alpha a pixel has", () => {
     // Channels are worked out one at a time, each from itself and the alpha the pixel gets.
     const pixels = new Uint8Array(256 * 256 * 4);

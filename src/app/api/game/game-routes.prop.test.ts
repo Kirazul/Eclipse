@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import * as fc from "fast-check";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PICTURES_HEADER, SHOT_HEADER, SYNC_HEADER, VERSION_HEADER } from "@/lib/game-sync/wire";
+import { SHOT_HEADER, SYNC_HEADER, VERSION_HEADER } from "@/lib/game-sync/wire";
 
 vi.mock("server-only", () => ({}));
 vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://stub.supabase.co");
@@ -48,7 +48,6 @@ const SAYS: Record<string, [status: number, body: RegExp][]> = {
     [200, /^ok \d+$/], [400, /^bad-request$/], [401, /^unlinked$/], [404, /^missing$/], [409, /^(set|account)-full$/],
     [413, /^too-large$/], [415, /^unreadable$/], [429, /^busy$/], [503, /^unavailable$/],
   ],
-  pictures: [[200, /^ok(\nnone [A-Za-z0-9+/=]+)*$/], [400, /^bad-request$/], [401, /^unlinked$/], [503, /^unavailable$/]],
   version: [[200, /^(current|update 1\.2\.0)$/], [400, /^bad-request$/]],
 };
 
@@ -61,7 +60,7 @@ const line = fc.oneof(
   fc.string({ maxLength: 60 }),
 );
 const body = fc.oneof(
-  { weight: 4, arbitrary: fc.tuple(fc.constantFrom(SYNC_HEADER, SHOT_HEADER, PICTURES_HEADER, VERSION_HEADER, "code ABCD-EFGH", ""), fc.array(line, { maxLength: 4 }), fc.constantFrom("\n", "\r\n")).map(([head, rest, end]) => [head, ...rest].join(end)) },
+  { weight: 4, arbitrary: fc.tuple(fc.constantFrom(SYNC_HEADER, SHOT_HEADER, VERSION_HEADER, "code ABCD-EFGH", ""), fc.array(line, { maxLength: 4 }), fc.constantFrom("\n", "\r\n")).map(([head, rest, end]) => [head, ...rest].join(end)) },
   { weight: 2, arbitrary: fc.string({ minLength: 1, maxLength: 20 }).map((n) => `${SHOT_HEADER}\nset ${b64(n)}\nimage /9j/4AAQ`) },
   fc.string({ maxLength: 2000 }),
 );
@@ -123,7 +122,7 @@ describe("what the site answers the game", () => {
     const status = /'status',\s*'([a-z-]+)'/g;
     for (const [name, fn, pattern] of [
       ["link", "game_link_claim", /return '([a-z-]+)'/g], ["sync", "game_sync", status], ["shot", "game_shot_begin", status],
-      ["shot", "game_shot_attach", status], ["pictures", "game_sets_unpictured", status],
+      ["shot", "game_shot_attach", status],
     ] as const) {
       const said = words(fn, pattern);
       expect({ fn, says: said.size > 0 }).toEqual({ fn, says: true });

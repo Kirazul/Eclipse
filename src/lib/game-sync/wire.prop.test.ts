@@ -4,8 +4,8 @@ import { anyText } from "@/test/codes";
 import { CLASS_BY_ID, CLASSES, RACE_BY_ID, RACE_LABEL } from "@/lib/domain";
 import { titleFor } from "@/lib/loadouts";
 import {
-  cleanSetName, formatPicturesAnswer, formatSyncAnswer, isNewerBuild, MAX_UNPICTURED, parseLinkRequest, parsePicturesRequest,
-  parseShotRequest, parseSyncRequest, parseVersionRequest, PICTURES_HEADER, SHOT_HEADER, SYNC_HEADER, VERSION_HEADER, VERSION_TEXT,
+  cleanSetName, formatSyncAnswer, isNewerBuild, parseLinkRequest,
+  parseShotRequest, parseSyncRequest, parseVersionRequest, SHOT_HEADER, SYNC_HEADER, VERSION_HEADER, VERSION_TEXT,
 } from "./wire";
 
 vi.mock("server-only", () => ({}));
@@ -127,18 +127,6 @@ describe("what the site answers", () => {
       { numRuns: 200 },
     );
   });
-
-  it("asks for pictures of at most a hundred sets, each by a name the game has", async () => {
-    await fc.assert(
-      fc.property(fc.array(fc.oneof(name, title), { maxLength: 140 }), (names) => {
-        const [ok, ...lines] = formatPicturesAnswer({ status: "ok", names }).split("\n");
-        expect(ok).toBe("ok");
-        expect(lines.length).toBeLessThanOrEqual(MAX_UNPICTURED);
-        for (const l of lines) expect(names).toContain(unb64(l.replace(/^none /, "")));
-      }),
-      { numRuns: 200 },
-    );
-  });
 });
 
 describe("the game's other requests", () => {
@@ -154,12 +142,11 @@ describe("the game's other requests", () => {
   });
 
   it("are read or refused, never an error, whatever is sent", async () => {
-    const headed = fc.tuple(fc.constantFrom(SYNC_HEADER, SHOT_HEADER, PICTURES_HEADER, VERSION_HEADER), anyText).map((p) => p.join("\n"));
+    const headed = fc.tuple(fc.constantFrom(SYNC_HEADER, SHOT_HEADER, VERSION_HEADER), anyText).map((p) => p.join("\n"));
     await fc.assert(
       fc.property(fc.oneof(anyText, headed, anyText.map((t) => `code ${t}\nlabel ${t}`)), (text) => {
         parseSyncRequest(text);
         parseShotRequest(text);
-        parsePicturesRequest(text);
         parseLinkRequest(text);
         const build = parseVersionRequest(text);
         if (build !== null) expect(build).toMatch(VERSION_TEXT);

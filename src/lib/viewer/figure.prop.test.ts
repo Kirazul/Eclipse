@@ -1,4 +1,3 @@
-import { SLOT_RING } from "@eclipse/format";
 import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { decodeOutfit } from "@/lib/codec/outfit";
@@ -19,7 +18,9 @@ describe("the slots a figure wears", () => {
     const named = SLOT_NAMES.map((_, slot) => slot).filter((slot) => slotIdOf(slot));
     expect(named).toEqual([...VISIBLE_SLOTS].sort((a, b) => a - b));
     const ids = named.map((slot) => slotIdOf(slot)!);
-    expect(ids.toSorted()).toEqual([...SLOT_RING.left, ...SLOT_RING.right, ...SLOT_RING.bottom].toSorted());
+    expect(ids.toSorted()).toEqual([
+      "head", "shoulder", "back", "chest", "shirt", "tabard", "wrist", "hands", "waist", "legs", "feet", "mainhand", "offhand", "ranged",
+    ].toSorted());
   });
 
   it("keep every visible piece, baked or not, and drop the rest", async () => {
