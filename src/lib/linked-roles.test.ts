@@ -10,12 +10,17 @@ const NOW = Date.parse("2026-11-20T06:00:00Z");
 let accountFor: Record<string, { looks: number; upvotes: number; name: string | null }> = {};
 let links: { discord_id: string; access_token: string; refresh_token: string; expires_at: string; stats: { looks: number; upvotes: number; name: string | null } }[] = [];
 const db: string[] = [];
+/** The refresh token a player holds by now, when they connected again during the run. */
+let reconnected: string | null = null;
+const stored = (player: string, held: string) =>
+  (reconnected ?? links.find((l) => l.discord_id === player)?.refresh_token) === held;
 vi.mock("@/lib/data/admin", () => ({
   adminConfigured: () => true,
   discordLinkSave: async (player: string) => (db.push(`save ${player}`), accountFor[player] ?? null),
   discordLinks: async () => links,
-  discordLinkTokens: async (player: string, access: string) => void db.push(`tokens ${player} ${access}`),
-  discordLinkForget: async (player: string) => void db.push(`forget ${player}`),
+  // As the database does: only the connection the run read is touched, not one made since.
+  discordLinkTokens: async (player: string, held: string, access: string) => stored(player, held) && !!db.push(`tokens ${player} ${access}`),
+  discordLinkForget: async (player: string, held: string) => stored(player, held) && !!db.push(`forget ${player}`),
 }));
 
 const { GET: callback } = await import("@/app/api/discord/linked-roles/callback/route");
@@ -34,6 +39,7 @@ beforeEach(() => {
   db.length = 0;
   calls.length = 0;
   refreshAnswer = null;
+  reconnected = null;
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     const body = init.body ? String(init.body) : "";
     calls.push({ url, method: init.method ?? "GET", body });
@@ -121,6 +127,16 @@ describe("the daily refresh", () => {
     refreshAnswer = () => Response.json({ error: "invalid_grant" }, { status: 400 });
     expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 0, forgotten: 1 });
     expect(db).toEqual([`forget ${PLAYER}`]);
+  });
+
+  it("keeps a connection made again while the run held the old one", async () => {
+    links = [link("2026-11-20T12:00:00Z")];
+    refreshAnswer = () => {
+      reconnected = "newer-refresh";
+      return Response.json({ error: "invalid_grant" }, { status: 400 });
+    };
+    expect(await syncLinkedRoles(NOW)).toEqual({ pushed: 0, forgotten: 0 });
+    expect(db).toEqual([]);
   });
 
   // None of these says the player removed anything, so the connection must survive them.

@@ -58,15 +58,18 @@ export function CommentForm({ outfitId }: { outfitId: string }) {
   const left = COMMENT_MAX - text.length;
 
   function send() {
-    if (!text.trim() || left < 0) return;
+    // Enter comes here past the disabled button.
+    if (posting || !text.trim() || left < 0) return;
     startPosting(async () => {
       const r = await reach(() => postComment(outfitId, text), unreachable);
       if (!r.ok) {
         toast.error(r.error);
         return;
       }
+      // What was typed while it posted is the next comment, so it stays.
+      if (field.current?.value !== text) return;
       setText("");
-      field.current?.blur();
+      field.current.blur();
     });
   }
 

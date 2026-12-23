@@ -42,7 +42,11 @@ export function ModelStage({ pieces, wearer, children }: {
       const id = bodyOf(next.wearer);
       if (body.current?.on !== e || body.current.id !== id) {
         setStatus("loading");
+        // From here no body is sure to be on stage, so going back to the last one loads it again.
+        body.current = null;
         await e.loadModel(id, lookTextOf(next.wearer?.line));
+        // A load that was replaced ends quietly too, and its body never arrived.
+        if (!wanted) return;
         body.current = { on: e, id };
       }
       const worn = new Map(wornOf(next.pieces));
