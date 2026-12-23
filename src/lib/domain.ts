@@ -58,7 +58,13 @@ export const SORT_LABEL: Record<Sort, string> = {
 
 export const LOOKS_PER_PAGE = 24;
 
-export const RACE_LABEL: Record<string, string> = {
+/**
+ * A table read by names that come out of strangers' codes. With no prototype, "constructor"
+ * and the like are names it does not have, not functions every object is born with.
+ */
+export const byName = <T>(rows: Record<string, T>): Record<string, T> => Object.assign(Object.create(null), rows);
+
+export const RACE_LABEL = byName<string>({
   human: "Human", orc: "Orc", dwarf: "Dwarf", nightelf: "Night Elf", undead: "Forsaken",
   tauren: "Tauren", gnome: "Gnome", troll: "Troll", goblin: "Goblin", bloodelf: "Blood Elf",
   draenei: "Draenei", worgen: "Worgen", gilnean: "Worgen (Gilnean)", pandaren: "Pandaren",
@@ -67,7 +73,7 @@ export const RACE_LABEL: Record<string, string> = {
   darkiron: "Dark Iron Dwarf", vulpera: "Vulpera", maghar: "Mag'har Orc", mechagnome: "Mechagnome",
   dracthyr: "Dracthyr", visage: "Dracthyr (Visage)", earthen: "Earthen", haranir: "Haranir",
   orcupright: "Orc (upright)", magharupright: "Mag'har (upright)",
-};
+});
 
 /** The client's ChrClasses id, as the game reports its own character's class. */
 export const CLASS_BY_ID: Record<number, ClassName> = {

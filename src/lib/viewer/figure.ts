@@ -1,5 +1,6 @@
 import type { SlotId } from "@eclipse/format";
 import type { Look } from "@/lib/codec/outfit";
+import { byName } from "@/lib/domain";
 
 /**
  * Between a look code and the 3D engine. Pure, so a test can run it without a page.
@@ -24,7 +25,7 @@ const CLASSIC_RACE: Readonly<Record<number, string>> = {
  * The classic body a player without the race pack wears for a retail race: 3.3.5
  * ChrRaces ids (Eclipse-Viewer bridge.ts CLASSIC_FALLBACK, from races_manifest.py).
  */
-export const CLASSIC_FALLBACK: Readonly<Record<string, number>> = {
+export const CLASSIC_FALLBACK: Readonly<Record<string, number>> = byName({
   human: 1, kultiran: 1, worgen: 1, gilnean: 1, pandaren: 1,
   orc: 2, maghar: 2, orcupright: 2, magharupright: 2,
   dwarf: 3, darkiron: 3, earthen: 3,
@@ -35,7 +36,7 @@ export const CLASSIC_FALLBACK: Readonly<Record<string, number>> = {
   troll: 8, zandalari: 8,
   bloodelf: 10, voidelf: 10, visage: 10, dracthyr: 10,
   draenei: 11, lightforged: 11,
-};
+});
 
 /** Who wears the look: a classic ChrRaces id, or a retail race key from an `rlook` line. */
 export interface Wearer {
