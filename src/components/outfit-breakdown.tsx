@@ -1,7 +1,6 @@
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import Image from "next/image";
-import { ItemRing } from "@/components/item-icon";
+import { ItemRing, Tries } from "@/components/item-icon";
 import type { ResolvedMount, ResolvedOutfit, ResolvedSlot } from "@/lib/catalog";
 import { term } from "@/i18n/terms";
 import { SHEATHE_NAMES } from "@/lib/domain";
@@ -54,7 +53,8 @@ function Fact({
   colour,
   children,
 }: {
-  art: string;
+  /** One picture, or every source worth trying for it. */
+  art: string | string[];
   label: string;
   colour?: string | null;
   children: React.ReactNode;
@@ -64,7 +64,7 @@ function Fact({
     // and is placed against the row.
     <div className="relative flex min-h-12 min-w-0 flex-col justify-center rounded-md border border-line bg-surface py-2 pr-2.5 pl-[3.25rem]">
       <dt className="text-[0.7rem] text-ink-faint">
-        <Image src={art} alt="" width={32} height={32} unoptimized className="absolute top-1/2 left-2.5 -translate-y-1/2 rounded-sm" />
+        <Tries sources={[art].flat()} size={32} className="absolute top-1/2 left-2.5 -translate-y-1/2 rounded-sm" />
         {label}
       </dt>
       <dd className="nums flex min-w-0 items-center gap-1.5 truncate text-sm">
@@ -77,8 +77,8 @@ function Fact({
   );
 }
 
-/** The baked file when there is one, the concept's art when the row names none. */
-const mountArt = (m: ResolvedMount) => (m.icon ? iconSources(m.icon, 0)[0] : concept("mount"));
+/** As a piece's icon, but the last resort is the concept's art: a dozen mounts name an icon no file has. */
+const mountArt = (m: ResolvedMount) => [...iconSources(m.icon, 0).slice(0, -1), concept("mount")];
 
 /** Whether a code holds anything besides its pieces: a body, a mount, a glow and the like. */
 export const hasLoadoutFacts = (r: ResolvedOutfit) =>
