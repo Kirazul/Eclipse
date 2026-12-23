@@ -38,8 +38,11 @@ async function said<T>(answer: T | Promise<T>): Promise<T> {
   return { ...r, error: errorIn(isLocale(locale) ? locale : "en", r.error) };
 }
 
+const NOT_A_CODE = "That is not an Eclipse code. Codes start with ECA1: or ECW1:.";
+
 /** What a pasted code holds, with the names the code itself does not carry. */
 export async function inspectCode(text: string): Promise<InspectResult> {
+  if (typeof text !== "string") return said({ kind: "error", error: NOT_A_CODE });
   const head = text.trimStart().slice(0, 5).toUpperCase();
   // A world code keeps the game's own limit, which decodeWorld checks first.
   if (head === OUTFIT_WORLD_TAG) {
@@ -52,7 +55,7 @@ export async function inspectCode(text: string): Promise<InspectResult> {
   if (!r.ok) {
     return said({
       kind: "error",
-      error: head === OUTFIT_TAG || !text.trim() ? r.error : "That is not an Eclipse code. Codes start with ECA1: or ECW1:.",
+      error: head === OUTFIT_TAG || !text.trim() ? r.error : NOT_A_CODE,
     });
   }
   return { kind: "outfit", outfit: r.outfit, resolved: resolveOutfit(r.outfit), warnings: r.warnings };
@@ -127,6 +130,7 @@ export async function saveLoadout(input: SaveLoadout): Promise<Saved> {
  * are not a picture a code may carry are left out, and the loadout is kept without them.
  */
 export async function saveLoadoutPictured(form: FormData): Promise<Saved> {
+  if (!(form instanceof FormData)) return said({ ok: false, error: "Paste a loadout code first." });
   const text = (key: string) => {
     const value = form.get(key);
     return typeof value === "string" && value ? value : undefined;
@@ -320,7 +324,7 @@ export async function copiedLook(id: string) {
 }
 
 export async function reportLook(id: string, reason: string) {
-  if (!Object.hasOwn(REPORT_REASONS, reason)) return said({ ok: false as const, error: "Choose a reason first." });
+  if (typeof reason !== "string" || !Object.hasOwn(REPORT_REASONS, reason)) return said({ ok: false as const, error: "Choose a reason first." });
   const r = await repository.report(id, reason as ReportReason);
   if (r.ok) revalidatePath("/moderation");
   // Moderators hear about each person's first report, after the reporter has their answer.
@@ -365,7 +369,7 @@ export async function removeComment(id: string, outfitId: string) {
 }
 
 export async function reportComment(id: string, reason: string) {
-  if (!Object.hasOwn(COMMENT_REPORT_REASONS, reason)) return said({ ok: false as const, error: "Choose a reason first." });
+  if (typeof reason !== "string" || !Object.hasOwn(COMMENT_REPORT_REASONS, reason)) return said({ ok: false as const, error: "Choose a reason first." });
   const r = await repository.reportComment(id, reason as CommentReportReason);
   if (r.ok) revalidatePath("/moderation");
   if (r.ok && r.value) after(() => alertCommentReport(id, reason as CommentReportReason));
