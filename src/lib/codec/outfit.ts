@@ -12,6 +12,7 @@
 // and a section with any other tag, or none, is ignored. "The code" everywhere else on
 // the site, the server and the database included, is the look part alone.
 import { base64Decode, base64Encode } from "./base64";
+import { linesOf } from "./lines";
 
 export const OUTFIT_TAG = "ECA1:";
 
@@ -243,8 +244,7 @@ export function parseOutfit(text: string): {
   const o = emptyOutfit();
   const warnings: string[] = [];
   let recognised = 0;
-  for (const raw of text.split("\n")) {
-    const line = raw.replace(/[\r ]+$/, "");
+  for (const line of linesOf(text)) {
     if (!line || line.startsWith("#")) continue;
     const parts = line.split(/\s+/);
     const key = parts[0];

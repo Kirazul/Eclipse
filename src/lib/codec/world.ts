@@ -2,6 +2,7 @@
 // (world/Places.cpp): base64 of the wstyle.* lines settings.cfg holds, for the
 // rows that are on. Change them together.
 import { base64Decode } from "./base64";
+import { linesOf } from "./lines";
 
 export const OUTFIT_WORLD_TAG = "ECW1:";
 
@@ -75,8 +76,7 @@ export function decodeWorld(text: string): WorldDecodeResult {
   if (!body) return { ok: false, error: NOT_ONE };
 
   const places = new Map<string, WorldPlace>();
-  for (const raw of body.split("\n")) {
-    const line = raw.replace(/[\r ]+$/, "");
+  for (const line of linesOf(body)) {
     const sp = line.indexOf(" ");
     if (sp < 0) continue;
     const tag = parseTag(line.slice(0, sp));
