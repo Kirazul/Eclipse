@@ -111,6 +111,8 @@ export async function LookComments({ comments, total, beside, outfitId, page = 1
   const pageHref = (to: number) => `/community-gallery/${outfitId}${to > 1 ? `?comments=${to}` : ""}#comments`;
   const older = total > page * COMMENTS_PER_PAGE;
   const newer = page > 1;
+  // From a page past the oldest, as a link can ask for, "newer" goes straight to the oldest that has any.
+  const newerPage = Math.min(page - 1, Math.ceil(total / COMMENTS_PER_PAGE));
 
   return (
     <section
@@ -145,7 +147,7 @@ export async function LookComments({ comments, total, beside, outfitId, page = 1
           )}
           {newer && (
             <div className="flex justify-center pb-4">
-              <Link href={pageHref(page - 1)} className="pill" rel="prev">{t("newer")}</Link>
+              <Link href={pageHref(newerPage)} className="pill" rel="prev">{t("newer")}</Link>
             </div>
           )}
         </CommentScroller>
