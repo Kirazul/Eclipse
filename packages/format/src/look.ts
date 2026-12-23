@@ -11,8 +11,6 @@
  * worn draws the nearest one that does, so no pair of choices draws garbage.
  */
 
-/** ChrCustomizationOption.Requirement set: unset until met, so its "None" comes first. Ours, above retail's ids. */
-export const GATED_NONE = 0x7f000000;
 /** ChrCustomizationReq.ReqType 3: any player of this body can pick it. */
 export const REQ_ANY = 3;
 
@@ -353,8 +351,6 @@ export const GROUP_DEFAULT: readonly (readonly [number, number])[] = [
 
 /** The groups a slot rule writes on the body, Races.cpp kItemGroups. */
 const ITEM_GROUPS = [4, 5, 8, 9, 10, 11, 12, 13, 15, 18];
-/** Eclipse's `owned` before the options add theirs. 14 is the Demon Hunter's loincloth, which every body carries. */
-export const OWNED_BASE = [0, 7, 14, 17, 22, 32, 33, 51, 60];
 
 type GeoData = Pick<CustomizationData, "options" | "parts" | "owned" | "has">;
 
@@ -463,16 +459,6 @@ export function randomLook(options: readonly CustomOption[], current: Look, rand
     if (c) out[o.id] = c.id;
   }
   return out;
-}
-
-/** The choices that differ from a default look, as `<option>.<choice>,...`: what a shared link holds. */
-export function encodeLook(look: Look, defaults: Look): string {
-  return Object.keys(look)
-    .map(Number)
-    .filter((o) => look[o] !== defaults[o])
-    .sort((a, b) => a - b)
-    .map((o) => `${o}.${look[o]}`)
-    .join(",");
 }
 
 /** A shared link's look. Anything this body doesn't offer is dropped, never shown. */

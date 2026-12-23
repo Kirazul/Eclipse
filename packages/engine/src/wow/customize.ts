@@ -6,7 +6,6 @@
  */
 import type { Texture, WebGLRenderTarget } from "three";
 import {
-  chosenOf,
   lookBoneSets,
   lookGeosets,
   lookPaint,
@@ -345,12 +344,6 @@ export class Customizer {
     };
     if (onStage) await this.host.applyAtomically(op);
     else op();
-  }
-
-  /** The current choice of an option, for a panel. */
-  choiceOf(optionId: number): number | undefined {
-    const o = this.data?.options.find((x) => x.id === optionId);
-    return o && this.look ? chosenOf(o, this.look)?.id : undefined;
   }
 
   dispose(): void {

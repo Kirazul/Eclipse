@@ -72,7 +72,8 @@ export async function OutfitDetail({ post, commentPage = 1 }: {
     post.armor ? term(tw, "armor", post.armor, ARMOR_LABEL[post.armor]) : null,
   ].filter((f): f is string => Boolean(f));
   // A category is the game's word; a tag is the player's own, shown as typed.
-  const tags = [...post.categories.map((c) => term(tw, "category", c)), ...post.tags];
+  // Said once, though a player may have typed the game's word or the same tag twice.
+  const tags = [...new Set([...post.categories.map((c) => term(tw, "category", c)), ...post.tags])];
   // Only a player's look has someone to talk to, and only a live site stores what is said.
   const social = repository.live && community;
   const { comments, total } = social ? await repository.listComments(post.id, commentPage) : { comments: [], total: 0 };

@@ -47,9 +47,9 @@ async function finish(interaction: Interaction, reply: Reply) {
   }
 }
 
-/** The answer when something broke, in the asker's language. */
+/** The answer when something broke, in the asker's language and for them alone. */
 const failed = (interaction: Interaction): Reply =>
-  ({ content: translator(interaction.locale)("bot.failed"), allowed_mentions: { parse: [] } });
+  ({ content: translator(interaction.locale)("bot.failed"), flags: EPHEMERAL, allowed_mentions: { parse: [] } });
 
 /** A private message after the fact, for a slow click whose answer is not a change to its message. */
 async function followUp(interaction: Interaction, reply: Reply) {
@@ -66,7 +66,7 @@ async function click(interaction: Interaction): Promise<Response> {
   const id = interaction.data?.custom_id ?? "";
   // A form is only ever a click's first answer.
   if (interaction.type === CLICK && opensCodeForm(id)) return Response.json(codeForm(interaction));
-  const broke: ClickAnswer = { type: MESSAGE, data: { ...failed(interaction), flags: EPHEMERAL } };
+  const broke: ClickAnswer = { type: MESSAGE, data: failed(interaction) };
   const act = interaction.type === SUBMIT
     ? (isCodeForm(id) ? saveCode : null)
     : isModeration(id) ? moderate : isLookButton(id) ? lookButton : null;

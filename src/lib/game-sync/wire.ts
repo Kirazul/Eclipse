@@ -24,18 +24,6 @@
 //   answer    ok <pictures on the set> | unlinked | missing | set-full | account-full
 //             | busy | too-large | unreadable | bad-request | unavailable
 //
-// Which saved sets have no picture, so the game can take them by itself, with nothing
-// for its player to choose or approve (POST /api/game/pictures):
-//
-//   request   eclipse-pictures 1
-//
-//   answer    ok
-//             none <b64 name>      one line per saved set of the account that has no picture
-//             | unlinked | bad-request | unavailable
-//
-// At most 100 names, the set changed longest ago first. A site older than this answers
-// 404, and the game then takes no pictures on the site's word.
-//
 // Whether a newer overlay is out, asked once a launch (POST /api/game/version, no
 // token). The game sends its own build; the site holds the comparison, so a change to
 // it needs no new DLL:
@@ -48,6 +36,7 @@
 // The migration's limits are repeated here so one bad set is refused alone. Left to
 // the database's checks, it would fail the batch and every set in it, on every retry.
 
+import { cutTo } from "@/lib/cut";
 import { CLASS_BY_ID, RACE_BY_ID, type ClassName } from "@/lib/domain";
 
 // `who` names the character a round comes from by its ChrClasses and ChrRaces ids, so
@@ -114,9 +103,12 @@ function revision(text: string | undefined): number | null {
 
 const lines = (body: string) => body.split(/\r?\n/).filter(Boolean);
 
-/** The name a look is filed under: mo::CleanName, so the two sides agree on it. */
+/**
+ * The name a look is filed under: mo::CleanName, so the two sides agree on it. What
+ * nameFits refuses is left out as well, or the game could never send the set back.
+ */
 export function cleanSetName(title: string): string {
-  const name = title.replace(/[[\]\r\n]/g, "").trim().slice(0, MAX_NAME).trim();
+  const name = cutTo(title.replace(/[[\]\u0000-\u001f\u007f\uFFFD\p{Cs}]/gu, "").trim(), MAX_NAME).trim();
   return name || "Look";
 }
 
@@ -222,25 +214,6 @@ export function parseShotRequest(body: string): { name: string; image: Buffer } 
 
 export function formatShotAnswer(answer: { status: ShotStatus; count?: number }): string {
   return answer.status === "ok" ? `ok ${answer.count ?? 0}` : answer.status;
-}
-
-export const PICTURES_HEADER = "eclipse-pictures 1";
-
-/** As many names as one answer lists; a game with more asks again once these have their pictures. */
-export const MAX_UNPICTURED = 100;
-
-export type PicturesStatus = "ok" | "unlinked" | "bad-request" | "unavailable";
-
-/** True for the one request there is: the header, and nothing else. */
-export function parsePicturesRequest(body: string): boolean {
-  const said = lines(body);
-  return said.length === 1 && said[0] === PICTURES_HEADER;
-}
-
-/** `names` are the saved sets with no picture, listed only under ok. */
-export function formatPicturesAnswer(answer: { status: PicturesStatus; names?: string[] }): string {
-  if (answer.status !== "ok") return answer.status;
-  return ["ok", ...(answer.names ?? []).filter(nameFits).slice(0, MAX_UNPICTURED).map((name) => `none ${encode(name)}`)].join("\n");
 }
 
 export const VERSION_HEADER = "eclipse-version 1";

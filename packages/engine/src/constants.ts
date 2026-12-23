@@ -14,10 +14,7 @@ export const BODY_POLAR = Math.PI / 2;
 
 export const CROSSFADE_S = 0.3;
 export const TIME_SCALES = [0.1, 0.5, 1, 2] as const;
-export const SCRUB_STEP_S = 0.02;
 
-export const FRAME_STATS_SAMPLES = 3600;
-export const FRAME_GAP_MS = 1000;
 
 export const RESIZE_DEBOUNCE_MS = 3;
 export const RESIZE_MIN_PX = 100;
@@ -58,29 +55,8 @@ export const LIGHTING = {
 /** Retail's alpha test: values below this are discarded on an alpha-key batch. */
 export const ALPHA_KEY = 128 / 255;
 
-export const MP4 = {
-  offline: { codec: "avc", bitrate: 12_000_000, mode: "constant", keyFrameInterval: 1, fastStart: "in-memory" },
-  live: { codec: "avc", bitrate: 8_000_000, mode: "variable" },
-} as const;
 
-export const STL_SCALE = 50;
 
-/** Budget for the figure cell pass, so the main stage keeps its 60 fps. */
-export const CELLS = {
-  /** At or below this many visible cells, every cell updates every frame. */
-  everyFrameUpTo: 4,
-  startBudget: 8,
-  minBudget: 2,
-  maxBudget: 24,
-  /** Milliseconds of main-thread time the cell pass may use per frame. */
-  frameMs: 4,
-  /** Composite resolution divisor. One: a slot's cell looks at the figure as closely as the stage does. */
-  compositeDivisor: 1,
-  /** Items, composites and idle bodies kept for an instant re-hover: a thousand hovers stay bounded. */
-  keepItems: 8,
-  keepComposites: 4,
-  keepBodies: 2,
-};
 
 /**
  * Retail's edge fade, as its vertex programs read the model's EDGF curve (max, min, power):

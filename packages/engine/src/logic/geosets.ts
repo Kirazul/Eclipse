@@ -20,21 +20,10 @@ export class GeosetLook {
     this.visible = new Set(defaults);
   }
 
-  has(id: number): boolean {
-    return this.visible.has(id);
-  }
-
   /** A customization choice decided the whole look. */
   replace(ids: Iterable<number>): void {
     this.visible.clear();
     for (const id of ids) this.visible.add(id);
-  }
-
-  set(group: number, value: number): void {
-    for (const id of this.modelIds) {
-      if (groupOf(id) === group && id !== 0) this.visible.delete(id);
-    }
-    this.visible.add(geosetId(group, value));
   }
 
   /** The look's value in a group, -1 when it shows none. Group 0 skips the bare body. */

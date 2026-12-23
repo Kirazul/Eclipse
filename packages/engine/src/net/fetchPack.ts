@@ -226,11 +226,6 @@ function leave(job: Job): void {
   }
 }
 
-/** What the queue holds right now: what the proofs read when a wear is slow. */
-export function queueState(): { running: number; runningLow: number; queued: number; onSockets: string[] } {
-  return { running, runningLow, queued: queued.length, onSockets: [...jobs.values()].filter((j) => j.running).map((j) => `${j.rank}:${j.waiters}:${j.received}:${j.url.slice(-28)}`) };
-}
-
 export function fetchBytes(url: string, opts: FetchOptions = {}): Promise<ArrayBuffer> {
   const { signal } = opts;
   if (signal?.aborted) return Promise.reject(abortError());

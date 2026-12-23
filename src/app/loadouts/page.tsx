@@ -95,7 +95,8 @@ function LoadoutCard({ set, state, now }: { set: GameSet; state: LoadoutState; n
 
   return (
     <article className="card-stroke flex flex-col overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:bg-surface-raised">
-      <Link href={`/sets/${set.id}`} className="flex flex-1 flex-col gap-3 p-4" aria-label={t("open", { name: set.name })}>
+      {/* Named by what it shows, title first, as a Gallery poster is (WCAG 2.5.3). */}
+      <Link href={`/sets/${set.id}`} className="flex flex-1 flex-col gap-3 p-4">
         {state.picture && (
           <span className="relative block aspect-[4/5] w-full overflow-hidden rounded-md border border-line">
             <ScreenshotThumb src={state.picture} alt="" sizes="(min-width: 1024px) 18rem, (min-width: 640px) 45vw, 90vw" className="object-cover object-top" />

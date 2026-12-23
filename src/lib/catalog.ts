@@ -227,8 +227,9 @@ export function resolveOutfit(o: Outfit): ResolvedOutfit {
   let raceKey: string | null = null;
   let sex: ResolvedOutfit["sex"] = null;
   if (o.look?.kind === "rlook") {
-    race = RACE_LABEL[o.look.race] ?? o.look.race;
-    raceKey = RACE_LABEL[o.look.race] ? o.look.race : null;
+    // The code spells this race itself, so "constructor" must not find what every object has.
+    raceKey = Object.hasOwn(RACE_LABEL, o.look.race) ? o.look.race : null;
+    race = raceKey ? RACE_LABEL[raceKey] : o.look.race;
     sex = o.look.sex === "f" ? "Female" : "Male";
   } else if (o.look) {
     race = RACE_LABEL[RACE_BY_ID[o.look.race]] ?? `Race ${o.look.race}`;

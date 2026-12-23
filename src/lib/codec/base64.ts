@@ -6,7 +6,8 @@ const ALPHABET =
 const REVERSE = new Map([...ALPHABET].map((c, i) => [c, i]));
 
 const utf8 = new TextEncoder();
-const text = new TextDecoder();
+// A byte order mark is kept, as the DLL keeps it: dropped, a code would not write back as itself.
+const text = new TextDecoder("utf-8", { ignoreBOM: true });
 
 export function base64Encode(input: string): string {
   const bytes = utf8.encode(input);

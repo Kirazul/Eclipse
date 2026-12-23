@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import "./variants.css";
 @import "./site.css" layer(components);
 @import "./studio.css" layer(components);
 

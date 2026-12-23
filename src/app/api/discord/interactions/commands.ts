@@ -64,7 +64,7 @@ async function searchReply(query: string, t: T): Promise<Reply> {
     const text = `${entry.title} ${entry.author ?? ""}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });
-  if (!matches.length) return say(t("bot.search.none", { query: query.slice(0, 100) }));
+  if (!matches.length) return say(t("bot.search.none", { query: plain(query.slice(0, 100)) }));
   const lines = matches.slice(0, RESULTS).map((entry) => {
     const by = entry.author ? t("bot.search.by", { author: plain(entry.author) }) : "";
     return `[${plain(entry.title)}](${siteUrl}/community-gallery/${entry.id})${by}`;

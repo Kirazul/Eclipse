@@ -833,7 +833,6 @@
     "synced": "Synced {when}",
     "linked": "Linked {when}",
     "picturesFull": "Your game has {max} pictures waiting here, as many as it can. Make some loadouts public or remove some, and new ones get pictures again.",
-    "open": "Open {name}",
     "updated": "Updated {when}",
     "signInNote": "Sign in to see the loadouts saved in your game.",
     "yours": "Your loadouts",
@@ -961,7 +960,9 @@
     "category": "Appearance category",
     "animation": "Animation",
     "searchAnimations": "Search animations",
-    "noAnimations": "No animations found."
+    "noAnimations": "No animations found.",
+    "randomize": "Randomize",
+    "reset": "Reset"
   },
   "mounts": {
     "all": "All",
@@ -977,6 +978,7 @@
     "rider": "Show a rider",
     "saveImage": "Save an image",
     "colourList": "Colours",
+    "colourCount": "{count, plural, one {# colour} other {# colours}}",
     "listFailed": "The mounts could not load right now. Try again in a moment.",
     "showMore": "Show {count} more",
     "allMounts": "← All mounts",
@@ -991,7 +993,9 @@
     "noComments": "No reported comments.",
     "dismissed": "Reports dismissed. The look stays up.",
     "dismissing": "Dismissing",
-    "dismiss": "Dismiss reports"
+    "dismiss": "Dismiss reports",
+    "reports": "{count, plural, one {# report} other {# reports}}",
+    "on": "on"
   },
   "linkedRoles": {
     "title": "Discord roles",
