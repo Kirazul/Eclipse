@@ -171,10 +171,11 @@ export const discordLinkSave = (player: string, access: string, refresh: string,
 
 export const discordLinks = async () => (await call<DiscordLink[] | null>("discord_links")) ?? [];
 
-export const discordLinkTokens = (player: string, access: string, refresh: string, expires: string) =>
-  call<null>("discord_link_tokens", { player, access, refresh, expires });
+/** `held` is the refresh token that was read: false, and nothing changed, when the player has connected again since. */
+export const discordLinkTokens = (player: string, held: string, access: string, refresh: string, expires: string) =>
+  call<boolean>("discord_link_tokens", { player, held, access, refresh, expires });
 
-export const discordLinkForget = (player: string) => call<null>("discord_link_forget", { player });
+export const discordLinkForget = (player: string, held: string) => call<boolean>("discord_link_forget", { player, held });
 
 /** More batches than a day should ever leave, so a fault cannot keep this going. */
 const SWEEP_BATCHES = 20;

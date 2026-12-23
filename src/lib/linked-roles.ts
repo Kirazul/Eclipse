@@ -121,11 +121,11 @@ async function syncPlayer(app: string, link: DiscordLink, now: number): Promise<
     const renewed = await refreshTokens(app, link.refresh_token);
     // Only the player's own removal forgets them. Anything else is tried again tomorrow.
     if (renewed === "revoked") {
-      await discordLinkForget(link.discord_id);
-      return "forgotten";
+      // One who has connected again since the run read this keeps the newer connection.
+      return (await discordLinkForget(link.discord_id, link.refresh_token)) ? "forgotten" : "failed";
     }
     if (renewed === "failed") return "failed";
-    await discordLinkTokens(link.discord_id, renewed.access, renewed.refresh, renewed.expires);
+    await discordLinkTokens(link.discord_id, link.refresh_token, renewed.access, renewed.refresh, renewed.expires);
     access = renewed.access;
   }
   return (await pushRoleData(app, access, link.stats)) ? "pushed" : "failed";

@@ -24,14 +24,23 @@ export function UpvoteButton({ id, count, className, hideZero = false }: { id: s
     setGiven(count);
     setShown(count);
   }
-  // Only the latest click's answer is applied, so fast clicks cannot land out of order.
-  const latest = useRef(0);
+  // The vote the server last said it holds, `voted` null until it has: what a failed click goes back to.
+  const held = useRef<{ voted: boolean | null; count: number }>({ voted: null, count });
+  // Clicks not answered yet. Next sends them one at a time, so the last answer is the latest click's.
+  const waiting = useRef(0);
+
+  useEffect(() => {
+    held.current.count = count;
+  }, [count]);
 
   useEffect(() => {
     let live = true;
     void hasVoted(id).then((v) => {
-      // A click before the answer arrived already says what the visitor wants.
-      if (live && latest.current === 0) setVoted(v);
+      // A vote the server has counted since is newer than this.
+      if (!live || held.current.voted !== null) return;
+      held.current.voted = v;
+      // A click on its way already says what the visitor wants.
+      if (waiting.current === 0) setVoted(v);
     });
     return () => {
       live = false;
@@ -46,25 +55,23 @@ export function UpvoteButton({ id, count, className, hideZero = false }: { id: s
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        const before = { voted, shown };
         const up = !voted;
-        const request = ++latest.current;
+        waiting.current++;
         setVoted(up);
         setShown((n) => Math.max(n + (up ? 1 : -1), 0));
+        const answered = (error?: string) => {
+          if (--waiting.current > 0) return;
+          setVoted(held.current.voted ?? false);
+          setShown(held.current.count);
+          if (error) toast.error(error);
+        };
         void voteOutfit(id, up).then(
           (r) => {
-            if (request !== latest.current) return;
-            if (r.ok) return setShown(r.value);
-            setVoted(before.voted);
-            setShown(before.shown);
-            toast.error(r.error);
+            if (!r.ok) return answered(r.error);
+            held.current = { voted: up, count: r.value };
+            answered();
           },
-          () => {
-            if (request !== latest.current) return;
-            setVoted(before.voted);
-            setShown(before.shown);
-            toast.error(t("failed"));
-          },
+          () => answered(t("failed")),
         );
       }}
       className={cn(

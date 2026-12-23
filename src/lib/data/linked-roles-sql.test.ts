@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 // Discord Linked Roles' database side, proved on a real Postgres with Supabase's roles,
 // auth.users, auth.identities and the outfit columns it reads stubbed.
-const MIGRATION = readFileSync(join(process.cwd(), "supabase/migrations/20261120150000_discord_linked_roles.sql"), "utf8");
+const MIGRATIONS = ["20261120150000_discord_linked_roles.sql", "20261223140000_linked_roles_newer_connection.sql"]
+  .map((name) => readFileSync(join(process.cwd(), "supabase/migrations", name), "utf8"));
 
 const SUPABASE = `
   create role anon; create role authenticated; create role service_role bypassrls;
@@ -40,7 +41,7 @@ const save = (discord: string) =>
 beforeEach(async () => {
   db = new PGlite();
   await db.exec(SUPABASE);
-  await db.exec(MIGRATION);
+  for (const migration of MIGRATIONS) await db.exec(migration);
   await db.query("insert into auth.users values ($1)", [PLAYER]);
   await db.query("insert into auth.identities values ($1, 'discord', $2)", [PLAYER, PLAYER_DISCORD]);
   await db.query("insert into public.profiles values ($1, 'Kira')", [PLAYER]);
@@ -77,12 +78,31 @@ describe("Discord Linked Roles", () => {
     expect((await db.query("select * from public.discord_links()")).rows).toEqual([]);
   });
 
+  // The daily run reads every connection first, and a player can remove theirs and connect again before its turn.
+  it("changes only the connection the daily run read, never one made since", async () => {
+    await save(PLAYER_DISCORD);
+    const tokens = (held: string) =>
+      one<{ done: boolean }>("select public.discord_link_tokens($1, $2, 'new-access', 'new-refresh', $3) as done", [PLAYER_DISCORD, held, LATER]);
+    const forget = (held: string) => one<{ done: boolean }>("select public.discord_link_forget($1, $2) as done", [PLAYER_DISCORD, held]);
+    const held = async () => (await db.query<{ refresh_token: string }>("select * from public.discord_links()")).rows.map((r) => r.refresh_token);
+
+    expect((await tokens("older")).done).toBe(false);
+    expect((await forget("older")).done).toBe(false);
+    expect(await held()).toEqual(["refresh"]);
+    expect((await tokens("refresh")).done).toBe(true);
+    expect(await held()).toEqual(["new-refresh"]);
+    expect((await forget("new-refresh")).done).toBe(true);
+    expect(await held()).toEqual([]);
+  });
+
   it("is out of reach of visitors, signed in or not", async () => {
     for (const role of ["anon", "authenticated"]) {
-      await db.exec(`set role ${role}`);
-      const error = await db.query("select * from public.discord_links()").catch((e) => e);
-      expect(codeOf(error)).toBe("42501");
-      await db.exec("reset role");
+      for (const call of ["discord_links()", "discord_link_tokens('1', '2', '3', '4', now())", "discord_link_forget('1', '2')"]) {
+        await db.exec(`set role ${role}`);
+        const error = await db.query(`select * from public.${call}`).catch((e) => e);
+        expect(codeOf(error)).toBe("42501");
+        await db.exec("reset role");
+      }
     }
   });
 });

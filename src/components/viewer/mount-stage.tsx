@@ -29,6 +29,9 @@ export function MountStage({ mount }: { mount: MountEntry }) {
     setRider(next);
   };
 
+  // Only the latest press may undo the button: an earlier one failing says nothing about it.
+  const presses = useRef(0);
+
   useEffect(() => {
     let wanted = true;
     (async () => {
@@ -46,8 +49,11 @@ export function MountStage({ mount }: { mount: MountEntry }) {
 
   const toggleRider = () => {
     const next = !rider;
+    const press = ++presses.current;
     ride(next);
-    void engine().then((e) => e.setRider(next ? RIDER : null)).catch(() => ride(!next));
+    void engine().then((e) => e.setRider(next ? RIDER : null)).catch(() => {
+      if (press === presses.current) ride(!next);
+    });
   };
 
   const recolour = (next: typeof variant) => {

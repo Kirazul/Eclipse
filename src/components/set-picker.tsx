@@ -51,7 +51,10 @@ export function SetPicker({ setCount, onWear }: { setCount: number; onWear: (set
     };
   }, [query]);
 
+  // Counts the sets put on, so a random one that lands after another was clicked is dropped.
+  const choices = useRef(0);
   const wear = (set: SetHit) => {
+    choices.current++;
     setWorn(set);
     onWear(set);
   };
@@ -65,16 +68,17 @@ export function SetPicker({ setCount, onWear }: { setCount: number; onWear: (set
 
   // The pick is made here, one of setCount numbers, so each set's answer is cached once.
   const random = async () => {
+    const before = choices.current;
     setRolling(true);
     try {
       const res = await fetch(`/api/sets?at=${Math.floor(Math.random() * Math.max(1, setCount))}`);
       if (!res.ok) throw new Error(String(res.status));
       const [set] = (await res.json()) as SetHit[];
-      if (!open.current) return;
+      if (!open.current || choices.current !== before) return;
       if (set) wear(set);
       setFailed(false);
     } catch {
-      setFailed(true);
+      if (choices.current === before) setFailed(true);
     } finally {
       setRolling(false);
     }
