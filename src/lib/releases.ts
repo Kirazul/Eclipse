@@ -14,10 +14,10 @@ const ASK = {
   next: { revalidate: 3600 },
 };
 
-/** "v1.1.0" becomes "1.1.0"; anything that is not a version becomes null. */
+/** "v1.1.0" becomes "1.1.0"; anything that is not a version, such as "nightly", becomes null. */
 function versionOf(tag: unknown): string | null {
   const version = typeof tag === "string" ? tag.replace(/^v/i, "") : "";
-  return VERSION_TEXT.test(version) ? version : null;
+  return /^\d/.test(version) && VERSION_TEXT.test(version) ? version : null;
 }
 
 export interface Release {
