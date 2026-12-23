@@ -57,7 +57,9 @@ export function wearerOf(look: Look | null | undefined): Wearer | null {
 const STAND_IN = "human";
 
 export function bodyOf(wearer: Wearer | null): string {
-  const key = typeof wearer?.race === "string" ? wearer.race : CLASSIC_RACE[wearer?.race ?? -1] ?? STAND_IN;
+  const race = wearer?.race ?? -1;
+  // CLASSIC_FALLBACK names every race with a body; a code can name any other word.
+  const key = typeof race === "number" ? CLASSIC_RACE[race] ?? STAND_IN : Object.hasOwn(CLASSIC_FALLBACK, race) ? race : STAND_IN;
   return `${key}-${wearer?.gender ? "female" : "male"}`;
 }
 
