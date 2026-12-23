@@ -8,7 +8,6 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Sprite } from "@/components/site/icons";
 import { SupportDialog } from "@/components/site/support-dialog";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { OPEN_GRAPH, siteUrl } from "@/lib/site";
@@ -82,27 +81,25 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <a className="skip" href="#main">{t("skip")}</a>
         <NextIntlClientProvider>
         <NuqsAdapter>
-          <TooltipProvider>
-            <SiteHeader signIn={supabaseConfigured()} linkedRoles={linkedRolesConfigured()} />
-            {children}
-            <SiteFooter />
-            <CommandMenu />
-            <SupportDialog />
-            <Toaster
-              position="bottom-center"
-              theme="dark"
-              toastOptions={{
-                classNames: { description: "!text-[#55524c]" },
-                style: {
-                  background: "var(--ink)",
-                  border: "0",
-                  color: "var(--void)",
-                  borderRadius: 999,
-                  fontFamily: "var(--sans)",
-                },
-              }}
-            />
-          </TooltipProvider>
+          <SiteHeader signIn={supabaseConfigured()} linkedRoles={linkedRolesConfigured()} />
+          {children}
+          <SiteFooter />
+          <CommandMenu />
+          <SupportDialog />
+          <Toaster
+            position="bottom-center"
+            theme="dark"
+            toastOptions={{
+              classNames: { description: "!text-[#55524c]" },
+              style: {
+                background: "var(--ink)",
+                border: "0",
+                color: "var(--void)",
+                borderRadius: 999,
+                fontFamily: "var(--sans)",
+              },
+            }}
+          />
         </NuqsAdapter>
         </NextIntlClientProvider>
         {/* Only the live site counts visits: not previews, a clone or a local build. */}

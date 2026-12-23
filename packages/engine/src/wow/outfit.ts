@@ -6,14 +6,14 @@
  */
 import { Group, Matrix4, Skeleton, type Bone, type Object3D, type SkinnedMesh, type Texture } from "three";
 import { ownedGeosets, packUrl, paths, type AttachedPiece, type ItemManifest, type SlotId, type Vec3 } from "@eclipse/format";
-import { fetchBytes, fetchJson, isAbort } from "../net/fetchPack";
+import { fetchJson } from "../net/fetchPack";
 import { ModelAssets, registerManifests, type LoadEnv } from "../model/assets";
 import { boneIndices } from "../model/loaders";
 import { textureStore, type Lease } from "../model/shared";
 import { boneIndex } from "../logic/pivots";
 import { Figure } from "../model/figure";
 import { outfitGeosets } from "../logic/geosets";
-import { COMP_FLAGS, EMPTY_SLOT, SHEATH_POINTS, SLOTS, handPose, type GeoSlot } from "../logic/retailGeo";
+import { COMP_FLAGS, EMPTY_SLOT, SLOTS, handPose, type GeoSlot } from "../logic/retailGeo";
 import { DEFAULT_SECTIONS, PAINT_ORDER, componentSlot } from "../logic/slots";
 import type { DrawnLayer } from "./composite";
 
@@ -204,52 +204,7 @@ export class ItemLibrary {
     return promise;
   }
 
-  /**
-   * What the pointer may reach next, into the browser's cache and nothing further: no decode,
-   * no upload, a low place in the queue, and a newer call drops what hasn't got a socket yet.
-   * `whole` false stops at the manifest, which takes the first round trip off a later hover.
-   */
-  warm(entries: readonly (readonly [SlotId, string])[], whole: boolean): void {
-    const channel = whole ? 1 : 0;
-    this.warming[channel]?.abort();
-    const abort = new AbortController();
-    this.warming[channel] = abort;
-    for (const [slot, id] of entries) {
-      if (this.items.has(itemKey(id, slot))) continue;
-      this.warmOne(id, whole, abort.signal).catch((err: unknown) => {
-        if (!isAbort(err)) console.warn(`[eclipse] item ${id} could not be warmed:`, err);
-      });
-    }
-  }
-
   private readonly warming: (AbortController | null)[] = [null, null];
-
-  private async warmOne(id: string, whole: boolean, signal: AbortSignal): Promise<void> {
-    const { env, body } = this;
-    const manifest = await fetchJson<ItemManifest>(packUrl(env.base, paths.item(id)), { signal, priority: "low", finish: true });
-    if (!whole) return;
-    const keys = new Map<string, number>();
-    const models = [...(manifest.attachedBy ? manifest.attachedBy[body.id] ?? [] : manifest.attached ?? []).map((a) => a.manifest)];
-    const collection = collectionFor(manifest.collections ?? {}, body.id);
-    if (collection) models.push(collection.manifest);
-    for (const modelId of models) {
-      const m = manifest.models?.[modelId];
-      if (!m) continue;
-      keys.set(m.glb.key, m.glb.bytes);
-      if (m.fx) keys.set(m.fx.key, m.fx.bytes);
-      for (const i of m.defaultTextures ?? []) {
-        const t = m.textures[i];
-        if (t?.key) keys.set(t.key, t.bytes);
-      }
-      const clip = m.clips.find((c) => c.id === m.defaultClip);
-      if (clip) keys.set(clip.key, clip.bytes);
-    }
-    const sex = body.id.endsWith("-female") ? 1 : 0;
-    const layers = manifest.bodyLayersBy ? manifest.bodyLayersBy[body.id] ?? [] : (manifest.bodyLayers ?? []).filter((l) => l.sex === undefined || l.sex === sex);
-    for (const l of layers) keys.set(l.key, l.bytes);
-    for (const t of manifest.bodyTextures ?? []) keys.set(t.key, t.bytes);
-    await Promise.all([...keys].map(([key, bytes]) => fetchBytes(packUrl(env.base, key), { signal, priority: "low", expected: bytes, finish: true })));
-  }
 
   /** The item, if it has arrived. Answers in the same tick, so a warm one swaps in the same frame. */
   peek(key: string): ResolvedItem | null {
