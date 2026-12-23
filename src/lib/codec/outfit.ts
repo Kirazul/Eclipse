@@ -450,6 +450,18 @@ export function looksLikeOutfitCode(text: string): boolean {
   return text.trimStart().slice(0, 5).toUpperCase() === OUTFIT_TAG;
 }
 
+/**
+ * A code's text as the database and the game's sync take it: the tag in capitals, no
+ * whitespace, nothing after the look, and the padding base64 asks for. It holds the same look.
+ */
+export function plainCode(text: string): string {
+  const s = text.replace(/\s+/g, "").split("~", 1)[0];
+  const data = (s.slice(0, 5).toUpperCase() === OUTFIT_TAG ? s.slice(5) : s).split("=", 1)[0];
+  // One character past a group of four holds no whole byte.
+  const whole = data.length % 4 === 1 ? data.slice(0, -1) : data;
+  return OUTFIT_TAG + whole.padEnd(Math.ceil(whole.length / 4) * 4, "=");
+}
+
 /** share::Decode: trims, takes the tag in any case or not at all, cuts at '~'. */
 export function decodeOutfit(text: string): DecodeResult {
   const notOne = "That is not an Eclipse loadout code. Copy it again with Share in the game.";

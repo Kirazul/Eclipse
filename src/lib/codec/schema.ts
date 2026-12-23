@@ -4,19 +4,27 @@ import { descriptionSchema } from "@/lib/comments";
 import { ARMOR_TYPES, CLASSES, RACE_LABEL } from "@/lib/domain";
 import { CODE_MAX, MAX_SCREENSHOTS } from "@/lib/limits";
 import { UPLOAD_PATH } from "@/lib/screenshots";
-import { decodeOutfit } from "./outfit";
+import { decodeOutfit, plainCode } from "./outfit";
 
 /** What a code past CODE_MAX is told. Its length alone refuses it, before it is read. */
 export const CODE_TOO_LONG = "That code is too long to be a look.";
 
-/** A loadout code the game would read, or the game's reason it would not. */
-export const outfitCodeSchema = z.string().superRefine((text, ctx) => {
-  if (text.length > CODE_MAX) {
-    ctx.addIssue({ code: "custom", message: CODE_TOO_LONG });
-    return;
-  }
+/**
+ * A loadout code the game would read, or the game's reason it would not. It comes out in its
+ * one plain spelling: the game reads a sync answer all or nothing, and a code stored with a
+ * line break in it would break every answer that carried it.
+ */
+export const outfitCodeSchema = z.string().transform((text, ctx) => {
+  const refuse = (message: string) => {
+    ctx.addIssue({ code: "custom", message });
+    return z.NEVER;
+  };
+  if (text.length > CODE_MAX) return refuse(CODE_TOO_LONG);
   const r = decodeOutfit(text);
-  if (!r.ok) ctx.addIssue({ code: "custom", message: r.error });
+  if (!r.ok) return refuse(r.error);
+  const code = plainCode(text);
+  // A code pasted without its tag has gained one.
+  return code.length > CODE_MAX ? refuse(CODE_TOO_LONG) : code;
 });
 
 // A post only shows files uploaded here: an outside link would show unmoderated
