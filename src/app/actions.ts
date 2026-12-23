@@ -362,7 +362,7 @@ export async function postComment(outfitId: string, body: string) {
 export async function removeComment(id: string, outfitId: string) {
   const r = await repository.deleteComment(id);
   if (r.ok) {
-    revalidatePath(`/community-gallery/${outfitId}`);
+    if (typeof outfitId === "string") revalidatePath(`/community-gallery/${outfitId}`);
     revalidatePath("/moderation");
   }
   return said(r);
