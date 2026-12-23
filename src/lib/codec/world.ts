@@ -67,6 +67,12 @@ function colourOf(value: string): Rgba | null {
   return n.length === 4 && n.every(Number.isFinite) ? (n as Rgba) : null;
 }
 
+/** One number, or null for a line that holds several or none: plainNumbers lets "1.2.3" and "-" by. */
+function numberOf(value: string): number | null {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
 export function decodeWorld(text: string): WorldDecodeResult {
   const s = text.trimStart();
   if (text.length > MAX_TEXT || s.slice(0, 5).toUpperCase() !== OUTFIT_WORLD_TAG) {
@@ -90,9 +96,9 @@ export function decodeWorld(text: string): WorldDecodeResult {
     });
     row.values[tag.key] = value;
     if (tag.key === "on") row.on = Number(value) !== 0;
-    else if (tag.key === "mode") row.mode = Number(value);
+    else if (tag.key === "mode") row.mode = numberOf(value);
     else if (tag.key === "vis") row.colour = colourOf(value);
-    else if (tag.key === "stops") row.stops = Number(value);
+    else if (tag.key === "stops") row.stops = numberOf(value);
   }
   if (!places.size) return { ok: false, error: NOT_ONE };
   return { ok: true, places: [...places.values()] };

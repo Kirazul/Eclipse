@@ -150,8 +150,10 @@ export function emptyOutfit(): Outfit {
   };
 }
 
+// A number past what JavaScript holds exactly is a bad value: it would be written back as
+// another number, or as "1e+21", which is none.
 const uint = (t: string | undefined): number | null =>
-  t !== undefined && /^\d+$/.test(t) ? Number(t) : null;
+  t !== undefined && /^\d+$/.test(t) && Number.isSafeInteger(Number(t)) ? Number(t) : null;
 const hex = (t: string | undefined): number | null =>
   t !== undefined && /^[0-9a-fA-F]{1,8}$/.test(t) ? parseInt(t, 16) & 0xffffff : null;
 const clampByte = (v: number) => Math.min(v, 255);
@@ -406,7 +408,8 @@ export function serializeOutfit(o: Outfit): string {
       );
     }
   });
-  if (o.scale > 0) out.push(`scale ${o.scale.toFixed(4)}`);
+  // A scale that rounds to 0.0000 is read back as none, so none is written.
+  if (Number(o.scale.toFixed(4)) > 0) out.push(`scale ${o.scale.toFixed(4)}`);
   // The classic line first, then the retail one it stands under (cc::Serialize, races::Serialize).
   const classic = o.look?.kind === "look" ? o.look : o.fallback;
   if (classic) {
