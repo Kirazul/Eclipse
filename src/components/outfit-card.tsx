@@ -11,7 +11,7 @@ import { resolveOutfit, type ResolvedOutfit } from "@/lib/catalog";
 import { decodeOutfit } from "@/lib/codec/outfit";
 import type { OutfitPost } from "@/lib/data/types";
 import { term } from "@/i18n/terms";
-import { posted } from "@/lib/ago";
+import { posted, requestTime } from "@/lib/ago";
 import { ARMOR_LABEL, RACE_LABEL, VISIBLE_SLOTS } from "@/lib/domain";
 import { cardBackdropFor, classArt, raceArt } from "@/lib/wow-assets";
 
@@ -132,7 +132,7 @@ export function OutfitCard({ post, manage = false }: { post: OutfitPost; manage?
                 </span>
               )}
               {post.createdAt && (
-                <time dateTime={post.createdAt} className="nums ml-auto shrink-0">{posted(post.createdAt, Date.now(), locale)}</time>
+                <time dateTime={post.createdAt} className="nums ml-auto shrink-0">{posted(post.createdAt, requestTime(), locale)}</time>
               )}
             </div>
           )}
@@ -223,7 +223,7 @@ export function OutfitPoster({ post, eager = false }: { post: OutfitPost; eager?
                     <span className="sr-only">{copiesLabel}</span>
                   </span>
                 )}
-                {post.createdAt && <time dateTime={post.createdAt} className="nums ml-auto shrink-0">{posted(post.createdAt, Date.now(), locale)}</time>}
+                {post.createdAt && <time dateTime={post.createdAt} className="nums ml-auto shrink-0">{posted(post.createdAt, requestTime(), locale)}</time>}
               </p>
             </div>
           </div>

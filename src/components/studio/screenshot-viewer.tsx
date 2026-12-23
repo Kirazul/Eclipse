@@ -29,10 +29,16 @@ export function ScreenshotViewer({ images, index, onIndex, title, open, onOpenCh
   const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null);
   // Every finger or mouse button down on the picture, for drags and pinches.
   const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const [dragging, setDragging] = useState(false);
   const count = images.length;
 
-  // Each screenshot opens whole.
-  useEffect(() => setView(UNZOOMED), [index, open]);
+  // Each screenshot opens whole, from its first frame.
+  const showing = `${index} ${open}`;
+  const [viewed, setViewed] = useState(showing);
+  if (viewed !== showing) {
+    setViewed(showing);
+    setView(UNZOOMED);
+  }
 
   /** The stage's size, and a client point measured from its centre. */
   const measure = (clientX: number, clientY: number) => {
@@ -83,7 +89,10 @@ export function ScreenshotViewer({ images, index, onIndex, title, open, onOpenCh
     held.set(e.pointerId, now);
   }
 
-  const release = (e: React.PointerEvent) => pointers.current.delete(e.pointerId);
+  const release = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    setDragging(pointers.current.size > 0);
+  };
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -112,6 +121,7 @@ export function ScreenshotViewer({ images, index, onIndex, title, open, onOpenCh
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+              setDragging(true);
             }}
             onPointerMove={pointerMove}
             onPointerUp={release}
@@ -129,7 +139,7 @@ export function ScreenshotViewer({ images, index, onIndex, title, open, onOpenCh
               className="absolute inset-0 size-full object-contain will-change-transform"
               style={{
                 transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
-                transition: pointers.current.size ? "none" : "transform 120ms ease-out",
+                transition: dragging ? "none" : "transform 120ms ease-out",
               }}
             />
           </div>

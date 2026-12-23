@@ -7,7 +7,7 @@ import { $customization, $look, $manifest } from "@eclipse/engine/stores";
 import { Box, ImageDown } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ColourSwatches } from "@/components/colour-swatches";
 import { CopyButton } from "@/components/copy-button";
 import { ItemRing } from "@/components/item-icon";
@@ -29,6 +29,9 @@ import { backdropFor, qualityColour } from "@/lib/wow-assets";
 
 /** Set once a visitor has asked for the figure, so their later visits start it at once. */
 const FIGURE_KEY = "eclipse.dressing-figure";
+const askedBefore = () => localStorage.getItem(FIGURE_KEY) !== null;
+/** Nothing outside the page changes it while the page is open. */
+const never = () => () => {};
 
 function LoadingFigure() {
   const t = useTranslations("shots");
@@ -112,7 +115,9 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
 }) {
   const [rack, setRack] = useState<Rack>(start?.pieces ?? {});
   // A look opened from the Gallery came to be seen, so its figure starts at once.
-  const [figure, setFigure] = useState(start !== null);
+  const [asked, setFigure] = useState(start !== null);
+  // Anyone who asked for the figure before gets it without asking again.
+  const figure = useSyncExternalStore(never, askedBefore, () => false) || asked;
   const [active, setActive] = useState<number>(VISIBLE_SLOTS[0]);
   const t = useTranslations("dressing");
   const tw = useTranslations();
@@ -162,11 +167,6 @@ export function DressingRoom({ itemCount, setCount, start, from = null, canPubli
     setRace(next.race);
     setGender(next.gender);
   };
-
-  // Anyone who asked for the figure before gets it without asking again.
-  useEffect(() => {
-    if (localStorage.getItem(FIGURE_KEY)) setFigure(true);
-  }, []);
 
   /** Starts the figure: from its button, or from dressing the rack, which is asking to see it. */
   const showFigure = () => {

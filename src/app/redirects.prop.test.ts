@@ -30,7 +30,7 @@ vi.mock("@/lib/data/admin", () => ({
 const { safeNext } = await import("@/lib/account");
 const { GET: callback } = await import("./auth/callback/route");
 const { GET: login } = await import("./auth/login/route");
-const { middleware, config } = await import("@/middleware");
+const { proxy, config } = await import("@/proxy");
 const { GET: random } = await import("./community-gallery/random/route");
 const { default: nextConfig } = await import("../../next.config");
 
@@ -100,7 +100,7 @@ describe("a sign-in that lands on the home page", () => {
   it("goes to the callback with everything it carried, and any other visit stays where it is", async () => {
     const pages = fc.constantFrom("/", "/loadouts", "/community-gallery", "/auth/callback", "/search");
     await fc.assert(fc.asyncProperty(pages, params, async (page, query) => {
-      const r = await middleware(new NextRequest(`${SITE}${page}?${new URLSearchParams(query)}`));
+      const r = await proxy(new NextRequest(`${SITE}${page}?${new URLSearchParams(query)}`));
       const signIn = page === "/" && query.some(([key]) => key === "code" || key === "error");
       if (!signIn) {
         expect(r.headers.get("location")).toBeNull();
