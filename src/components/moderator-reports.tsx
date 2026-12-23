@@ -24,9 +24,13 @@ export function ModeratorReports({ id }: { id: string }) {
   useEffect(() => {
     if (!moderator) return;
     let current = true;
-    openReportsFor(id).then((r) => {
-      if (current) setOpen(r);
-    });
+    openReportsFor(id).then(
+      (r) => {
+        if (current) setOpen(r);
+      },
+      // No answer: nothing to show, and /moderation still lists them.
+      () => {},
+    );
     return () => {
       current = false;
     };
@@ -38,7 +42,7 @@ export function ModeratorReports({ id }: { id: string }) {
     <div role="status" className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-surface p-3 text-sm text-ink-dim">
       <Flag className="size-4 text-bad" strokeWidth={1.5} aria-hidden />
       <p className="flex-1">
-        <span className="nums text-ink">{open.reports} {open.reports === 1 ? "report" : "reports"}</span>
+        <span className="nums text-ink">{t("reports", { count: open.reports })}</span>
         {": "}
         {open.reasons.map((k) => REPORT_REASONS[k]).join(" · ")}
       </p>

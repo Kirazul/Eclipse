@@ -961,7 +961,9 @@
     "category": "Категория внешности",
     "animation": "Анимация",
     "searchAnimations": "Поиск анимаций",
-    "noAnimations": "Анимации не найдены."
+    "noAnimations": "Анимации не найдены.",
+    "randomize": "Случайный вид",
+    "reset": "Сбросить"
   },
   "mounts": {
     "all": "Все",
@@ -977,6 +979,7 @@
     "rider": "Показать всадника",
     "saveImage": "Сохранить изображение",
     "colourList": "Расцветки",
+    "colourCount": "{count, plural, one {# расцветка} few {# расцветки} many {# расцветок} other {# расцветки}}",
     "listFailed": "Транспорт сейчас не загрузился. Попробуйте чуть позже.",
     "showMore": "Показать ещё {count}",
     "allMounts": "← Весь транспорт",
@@ -991,7 +994,9 @@
     "noComments": "Жалоб на комментарии нет.",
     "dismissed": "Жалобы отклонены. Образ остаётся.",
     "dismissing": "Отклоняем",
-    "dismiss": "Отклонить жалобы"
+    "dismiss": "Отклонить жалобы",
+    "reports": "{count, plural, one {# жалоба} few {# жалобы} many {# жалоб} other {# жалобы}}",
+    "on": "к образу"
   },
   "linkedRoles": {
     "title": "Роли в Discord",

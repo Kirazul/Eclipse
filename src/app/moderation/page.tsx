@@ -36,7 +36,7 @@ export default async function ModerationPage() {
                 {r.title}
               </Link>
               <span className="nums text-xs text-ink-dim">
-                {r.reports} {r.reports === 1 ? "report" : "reports"}
+                {t("reports", { count: r.reports })}
               </span>
               <span className="w-full text-xs text-ink-faint">{r.reasons.map((k) => REPORT_REASONS[k]).join(" · ")}</span>
             </li>
@@ -55,11 +55,11 @@ export default async function ModerationPage() {
             <li key={c.id} className="flex flex-col gap-2 p-3">
               <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-ink-dim">
                 <span className="text-ink">{c.author ?? tc("someone")}</span>
-                on
+                {t("on")}
                 <Link href={`/community-gallery/${c.outfitId}#comment-${c.id}`} className="text-ink underline-offset-2 hover:underline">
                   {c.title}
                 </Link>
-                <span className="nums ml-auto text-xs">{c.reports} {c.reports === 1 ? "report" : "reports"}</span>
+                <span className="nums ml-auto text-xs">{t("reports", { count: c.reports })}</span>
               </p>
               <blockquote className="border-l-2 border-line pl-3 text-sm break-words whitespace-pre-wrap text-ink-dim">
                 {c.body}

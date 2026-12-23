@@ -145,10 +145,10 @@ export function AppearancePanel({ onBody }: { onBody: (bodyId: string) => void }
       </div>
       <div className="flex gap-2">
         <button type="button" className="pill" onClick={() => void engine?.setLook(randomLook(data.options, look))}>
-          <Dices className="size-3.5" aria-hidden />Randomize
+          <Dices className="size-3.5" aria-hidden />{t("randomize")}
         </button>
         <button type="button" className="pill" disabled={!manifest.look} onClick={() => manifest.look && void engine?.setLook(manifest.look)}>
-          <RotateCcw className="size-3.5" aria-hidden />Reset
+          <RotateCcw className="size-3.5" aria-hidden />{t("reset")}
         </button>
       </div>
     </div>
