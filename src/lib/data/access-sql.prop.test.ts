@@ -34,14 +34,14 @@ const reach = async (role: string) =>
 
 const LOOK = [
   "armor", "author_id", "categories", "class_name", "code", "copies", "created_at", "description", "discord_name", "gallery", "id",
-  "is_private", "items", "race", "remixed_from", "reports_cleared_at", "sex", "tags", "title", "trending_score", "upvotes", "views",
+  "is_private", "items", "race", "remixed_from", "sex", "tags", "title", "trending_score", "upvotes", "views",
 ];
 const COMMENT = ["author_id", "body", "created_at", "id", "outfit_id"];
 const PROFILE = ["avatar_url", "created_at", "display_name", "id", "verified"];
 const PRESET = ["author_id", "blurb", "code", "copies", "created_at", "id", "look", "place_group", "places", "title"];
 
 const GAME = [
-  "game_link_claim", "game_set_character", "game_sets_unpictured", "game_shot_attach", "game_shot_begin", "game_sync", "game_unlink",
+  "game_link_claim", "game_set_character", "game_shot_attach", "game_shot_begin", "game_sync", "game_unlink",
 ];
 const OPEN = ["discord_avatar", "gallery_filter_values", "look_of_the_week", "look_of_the_week_wins_of", "public_pictures_for_codes"];
 
@@ -71,7 +71,7 @@ describe("what the public API reaches", () => {
   it("for an account is what it may write itself, never a count, a date, a badge or what a code decides", async () => {
     expect(await callable("authenticated")).toEqual([
       ...OPEN, "comment_moderation_queue", "dismiss_comment_reports", "dismiss_reports", "game_link_new", "game_set_drop_shot",
-      "game_set_picture", "game_set_remove", "game_set_send", "game_sets_unpictured", "game_shot_attach", "game_shot_begin",
+      "game_set_picture", "game_set_remove", "game_set_send", "game_shot_attach", "game_shot_begin",
       "game_shot_forget", "game_shot_orphans", "moderation_queue", "report_comment", "report_outfit", "set_outfit_vote",
     ].sort());
     expect(await reach("authenticated")).toEqual({

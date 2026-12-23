@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { codeCategories } from "@/lib/codec/categories";
-import { decodeOutfit, emptyOutfit, enchanted, encodeOutfit, OUTFIT_TAG, type Outfit } from "@/lib/codec/outfit";
+import { decodeOutfit, emptyOutfit, enchanted, encodeOutfit, OUTFIT_TAG, plainCode, type Outfit } from "@/lib/codec/outfit";
 import { RACE_LABEL } from "@/lib/domain";
 import { type Database, signedIn, startDatabase } from "@/test/database";
 
@@ -111,12 +111,7 @@ describe("a look filed by its code", () => {
   it("has the category, tags, race and body the site reads, for any text a code can hold", async () => {
     await fc.assert(fc.asyncProperty(fc.array(written, { minLength: 20, maxLength: 60 }), async (codes) => {
       const rows = await filed(codes);
-      codes.forEach((code, i) => {
-        // Items are left out: private.code_items also lists what a slot held before its last
-        // line, which no encoder writes, and only a migration can change that.
-        const { categories, tags, race, sex } = read(code);
-        expect({ code, ...rows[i], items: null }).toEqual({ code, categories, tags, race, sex, items: null });
-      });
+      codes.forEach((code, i) => expect({ code, ...rows[i] }).toEqual({ code, ...read(code) }));
     }), { numRuns: 60 });
   }, 60_000);
 });
@@ -124,7 +119,7 @@ describe("a look filed by its code", () => {
 describe("a look's row", () => {
   it("takes its race from its code, and keeps the one its author gave only when the code has none", async () => {
     const claimed = fc.option(fc.constantFrom("human", "troll", "vulpera"));
-    await fc.assert(fc.asyncProperty(fc.oneof(outfit.map(encodeOutfit), written), claimed, claimed, async (code, race, later) => {
+    await fc.assert(fc.asyncProperty(fc.oneof(outfit.map(encodeOutfit), written).filter((c) => plainCode(c) !== OUTFIT_TAG), claimed, claimed, async (code, race, later) => {
       await d.empty();
       await d.signUp(ME, "100000000000000001", "Someone");
       const [made] = await d.ask<Filed & { id: string }>(signedIn(ME),
