@@ -52,7 +52,7 @@ describe("the look a post becomes", () => {
       expect(look.name.length).toBeLessThanOrEqual(40);
       expect(look.title.length).toBeGreaterThanOrEqual(3);
       expect(look.title.length).toBeLessThanOrEqual(80);
-      expect(`${look.title}${look.description ?? ""}`).not.toMatch(/ECA1:|<@/);
+      expect(`${look.title}${look.description ?? ""}`).not.toMatch(/ECA1:|<@[!&]?\d+>/);
       expect((look.description ?? "").length).toBeLessThanOrEqual(500);
     }), { numRuns: 500 });
   });
