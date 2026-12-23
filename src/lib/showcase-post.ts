@@ -1,8 +1,9 @@
 import "server-only";
 import { resolveOutfit } from "@/lib/catalog";
 import { decodeOutfit, type Outfit } from "@/lib/codec/outfit";
+import { cutTo } from "@/lib/cut";
 import { RACE_LABEL } from "@/lib/domain";
-import { CODE_MAX } from "@/lib/limits";
+import { CODE_MAX, DESCRIPTION_MAX } from "@/lib/limits";
 import { pieceTitle } from "@/lib/look-title";
 
 // How a post in the Discord showcase becomes a Wardrobe look. Shared by the bulk
@@ -113,7 +114,7 @@ function lookOf(
   return {
     messageId,
     discordId: player.id,
-    name: (player.global_name ?? player.username).slice(0, 40),
+    name: cutTo(player.global_name ?? player.username, 40),
     title: named,
     description: caption && caption !== named ? caption : null,
     code,
@@ -149,7 +150,7 @@ export function lookWithCode(
     ok: true,
     look: lookOf({
       messageId: picture.id, player: picture.author, picture, code, outfit: decoded.outfit,
-      caption: said(picture).slice(0, 500).trim(), title, createdAt: at,
+      caption: cutTo(said(picture), DESCRIPTION_MAX).trim(), title, createdAt: at,
     }),
   };
 }
@@ -165,7 +166,7 @@ export function showcaseLook(
   if (!decoded.ok) return { ok: false, reason: `the code does not decode (${decoded.error})` };
   const picture = pictureFor(m, byId, messages);
   if (!picture) return { ok: false, reason: "it has no screenshot of the player's own" };
-  const caption = [said(picture), picture === m ? "" : said(m)].filter(Boolean).join("\n").slice(0, 500).trim();
+  const caption = cutTo([said(picture), picture === m ? "" : said(m)].filter(Boolean).join("\n"), DESCRIPTION_MAX).trim();
   return {
     ok: true,
     look: lookOf({ messageId: m.id, player: m.author, picture, code, outfit: decoded.outfit, caption, createdAt: picture.timestamp }),

@@ -1,6 +1,7 @@
 import { resolveOutfit } from "@/lib/catalog";
 import { decodeOutfit, encodeOutfit } from "@/lib/codec/outfit";
 import type { SubmitOutfit } from "@/lib/codec/schema";
+import { cutTo } from "@/lib/cut";
 import type { GameSet, OutfitPost } from "@/lib/data/types";
 import { screenshotUrl } from "@/lib/screenshots";
 
@@ -38,7 +39,7 @@ export const newestPicture = (set: GameSet): string | null => set.gallery.at(-1)
  * wants three letters, so a shorter name says what it is.
  */
 export function titleFor(name: string): string {
-  const title = name.trim().slice(0, TITLE_MAX).trim();
+  const title = cutTo(name.trim(), TITLE_MAX).trim();
   return title.length >= TITLE_MIN ? title : `Loadout ${title}`.trim();
 }
 

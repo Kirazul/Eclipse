@@ -48,6 +48,7 @@
 // The migration's limits are repeated here so one bad set is refused alone. Left to
 // the database's checks, it would fail the batch and every set in it, on every retry.
 
+import { cutTo } from "@/lib/cut";
 import { CLASS_BY_ID, RACE_BY_ID, type ClassName } from "@/lib/domain";
 
 // `who` names the character a round comes from by its ChrClasses and ChrRaces ids, so
@@ -114,9 +115,12 @@ function revision(text: string | undefined): number | null {
 
 const lines = (body: string) => body.split(/\r?\n/).filter(Boolean);
 
-/** The name a look is filed under: mo::CleanName, so the two sides agree on it. */
+/**
+ * The name a look is filed under: mo::CleanName, so the two sides agree on it. What
+ * nameFits refuses is left out as well, or the game could never send the set back.
+ */
 export function cleanSetName(title: string): string {
-  const name = title.replace(/[[\]\r\n]/g, "").trim().slice(0, MAX_NAME).trim();
+  const name = cutTo(title.replace(/[[\]\u0000-\u001f\u007f\uFFFD\p{Cs}]/gu, "").trim(), MAX_NAME).trim();
   return name || "Look";
 }
 
