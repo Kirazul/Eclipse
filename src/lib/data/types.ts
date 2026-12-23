@@ -104,6 +104,7 @@ export interface FilterValues {
   /** RACE_LABEL keys. */
   races: string[];
   sexes: Sex[];
+  categories: Category[];
 }
 
 export interface OutfitList {

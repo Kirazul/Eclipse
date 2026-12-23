@@ -1,6 +1,6 @@
 import "server-only";
 import {
-  ARMOR_TYPES, CLASSES, LOOKS_PER_PAGE, RACE_LABEL, SEXES, type ArmorType, type Category, type ClassName,
+  ARMOR_TYPES, CATEGORIES, CLASSES, LOOKS_PER_PAGE, RACE_LABEL, SEXES, type ArmorType, type Category, type ClassName,
 } from "@/lib/domain";
 import { hashSecret, newLinkCode } from "@/lib/game-sync/secrets";
 import { CODE_MAX, COMMENTS_PER_PAGE } from "@/lib/limits";
@@ -256,7 +256,7 @@ export const supabaseRepository: Repository = {
     // still work, some only find nothing.
     if (error || !data) {
       console.error("Filter choices failed:", error?.message);
-      return { classes: [...CLASSES], armor: [...ARMOR_TYPES], races: Object.keys(RACE_LABEL), sexes: [...SEXES] };
+      return { classes: [...CLASSES], armor: [...ARMOR_TYPES], races: Object.keys(RACE_LABEL), sexes: [...SEXES], categories: [...CATEGORIES] };
     }
     return data as FilterValues;
   },

@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Shuffle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createSerializer, type SearchParams } from "nuqs/server";
 import { repository } from "@/lib/data";
 import { LOOKS_PER_PAGE } from "@/lib/domain";
@@ -103,6 +104,15 @@ export function NoLooks({ bookmarks = false }: { bookmarks?: boolean }) {
 const serialize = createSerializer(wardrobeParsers);
 
 type Filters = Awaited<ReturnType<typeof listFromSearch>>["filters"];
+
+/**
+ * A page past the last one, from an old link or a look deleted since: the last page instead,
+ * with the same filters. Never from a page that exists, so it cannot go round in circles.
+ */
+export function backToLastPage(base: string, filters: Filters, total: number) {
+  const pages = Math.ceil(total / LOOKS_PER_PAGE);
+  if (pages > 0 && filters.page > pages) redirect(serialize(base, { ...filters, page: pages }));
+}
 
 /** Plain links, so every page of looks works without JavaScript and can be crawled. */
 export function Pager({ base, filters, total }: { base: string; filters: Filters; total: number }) {

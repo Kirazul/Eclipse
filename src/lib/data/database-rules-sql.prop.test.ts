@@ -176,6 +176,56 @@ describe("a gallery", () => {
       [`${picture(ANN, 1)}\n`], [picture(BOB, 1)],
     ]) expect([bad, await refusal(publish(ANN, undefined, bad))]).toEqual([bad, "23514"]);
   });
+
+  it("never holds a picture another of the author's looks shows, which deleting that look would delete", async () => {
+    const shared = picture(ANN, 5);
+    await publish(ANN, undefined, [shared]);
+    expect(await refusal(publish(ANN, undefined, [picture(ANN, 6), shared]))).toBe("23514");
+    const other = await publish(ANN, undefined, [picture(ANN, 7)]);
+    const show = (gallery: string[]) => d.ask(signedIn(ANN), "update public.outfits set gallery = $2 where id = $1", [other, gallery]);
+    expect(await refusal(show([shared]))).toBe("23514");
+    expect(await refusal(show([picture(ANN, 8), picture(ANN, 7)]))).toBeNull();
+  });
+});
+
+describe("a public name", () => {
+  it("shows every character it has, however it is set", async () => {
+    const hidden = fc.constantFrom("\u200b", "\u200d", "\u00ad", "\u2060", "\ufeff", "\u202e", "\u3164", "\u00a0", "\ufe0f", "\u{e0041}");
+    const rename = (name: string) => d.ask(signedIn(BOB), "update public.profiles set display_name = $2 where id = $1", [BOB, name]);
+    await fc.assert(fc.asyncProperty(hidden, fc.nat({ max: 4 }), async (c, at) => {
+      expect(await refusal(rename(`${"Alma".slice(0, at)}${c}${"Alma".slice(at)}`))).toBe("23514");
+    }), { numRuns: 60 });
+    for (const name of ["Alma", "Ünï çødé", "Клинок", "名字", "Mr. O'Neil-Smith", "नमस्ते"]) expect([name, await refusal(rename(name))]).toEqual([name, null]);
+  });
+});
+
+describe("the Look of the Week role", () => {
+  it("is owed back by everyone who held it and has not been confirmed without it, and never by its holder", async () => {
+    const people = ["100000000000000001", "100000000000000002", "100000000000000003"];
+    const step = fc.oneof(
+      fc.record({ to: fc.constantFrom(...people, null) }),
+      fc.record({ left: fc.constantFrom(...people) }),
+    );
+    await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 10 }), async (steps) => {
+      await d.rows("delete from private.discord_role_holders");
+      await d.rows("delete from private.discord_role_leaving");
+      let holder: string | null = null;
+      const owed = new Set<string>();
+      for (const s of steps) {
+        if ("left" in s) {
+          await d.rpc(SERVER, "discord_role_left('look_of_the_week', $1)", [s.left]);
+          owed.delete(s.left);
+        } else {
+          expect(await d.rpc(SERVER, "swap_discord_role_holder('look_of_the_week', $1)", [s.to])).toBe(holder);
+          if (holder && holder !== s.to) owed.add(holder);
+          if (s.to) owed.delete(s.to);
+          holder = s.to;
+        }
+        const list = await d.ask<{ m: string }>(SERVER, "select m from public.discord_role_leaving('look_of_the_week') m");
+        expect(list.map((r) => r.m)).toEqual([...owed].sort());
+      }
+    }), { numRuns: 60 });
+  });
 });
 
 describe("what a visitor is told", () => {

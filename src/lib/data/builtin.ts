@@ -147,6 +147,7 @@ export const builtinRepository: Repository = {
       armor: ARMOR_TYPES.filter((a) => armor.has(a)),
       races: [],
       sexes: [],
+      categories: [],
     };
   },
   async getOutfit(id) {
