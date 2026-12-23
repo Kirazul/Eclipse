@@ -39,16 +39,24 @@ export function accountStore(fetchAccount: () => Promise<Account | null>, signed
         if (state.checking || state.account) publish({ account: null, checking: false });
         return Promise.resolve();
       }
-      request ??= fetchAccount().then(
-        (account) => publish({ account, checking: false }),
-        () => {
-          request = null;
-          publish({ account: null, checking: false });
-        },
-      );
+      if (!request) {
+        // An answer that arrives after a sign-out or a change is about somebody else, or older.
+        const mine: Promise<void> = fetchAccount().then(
+          (account) => {
+            if (request === mine) publish({ account, checking: false });
+          },
+          () => {
+            if (request !== mine) return;
+            request = null;
+            publish({ account: null, checking: false });
+          },
+        );
+        request = mine;
+      }
       return request;
     },
     set(account: Account | null) {
+      request = Promise.resolve();
       publish({ account, checking: false });
     },
   };
