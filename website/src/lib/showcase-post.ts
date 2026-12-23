@@ -1,6 +1,6 @@
 import "server-only";
 import { resolveOutfit } from "@/lib/catalog";
-import { decodeOutfit, type Outfit } from "@/lib/codec/outfit";
+import { decodeOutfit, plainCode, type Outfit } from "@/lib/codec/outfit";
 import { cutTo } from "@/lib/cut";
 import { RACE_LABEL } from "@/lib/domain";
 import { CODE_MAX, DESCRIPTION_MAX } from "@/lib/limits";
@@ -32,9 +32,13 @@ const WRITTEN_CODE = /ECA1:(?:[A-Za-z0-9+/\s]*=(?:\s*=)?)?\S*/g;
 
 /**
  * The message's code, whitespace and all removed: Discord wraps long ones. Its padding ends
- * it, so words after a padded code stay out of it.
+ * it, so words after a padded code stay out of it. It comes out as the site keeps codes, so
+ * one the player copied without its padding still matches the same look.
  */
-export const codeIn = (content: string) => content.replace(/\s+/g, "").match(CODE)?.[0] ?? null;
+export const codeIn = (content: string) => {
+  const found = content.replace(/\s+/g, "").match(CODE)?.[0];
+  return found ? plainCode(found) : null;
+};
 
 export const images = (m: ShowcaseMessage) => m.attachments.filter((a) => a.content_type?.startsWith("image/"));
 

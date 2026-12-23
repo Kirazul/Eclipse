@@ -88,7 +88,7 @@ class Model {
   sees(viewer: number | null, look: Look) {
     if (!this.looks.has(look)) return false;
     if (!look.hidden || (viewer !== null && look.author === viewer)) return true;
-    return viewer === MOD && (look.reports.size > 0 || this.on(look).some((c) => c.reports.size > 0));
+    return viewer === MOD && ([...look.reports.values()].some((at) => at > look.cleared) || this.on(look).some((c) => c.reports.size > 0));
   }
   add(look: Look) {
     this.looks.add(look);
@@ -209,7 +209,7 @@ async function take(m: Model, step: Step): Promise<void> {
       if (may) m.comments.delete(said);
     } else {
       const first = await d.rpc<boolean>(caller, "report_comment($1, 'spam')", [said.id]);
-      expect(first).toBe(there && said.author !== s.who && !said.reports.has(s.who));
+      expect(first).toBe(there && said.author !== s.who && (!said.look.hidden || said.look.author === s.who) && !said.reports.has(s.who));
       if (first) said.reports.add(s.who);
     }
     return;
@@ -234,25 +234,26 @@ async function take(m: Model, step: Step): Promise<void> {
       if (there && !s.up) look.votes.delete(s.who);
       // A vote is for a look its voter can read as anyone does: a report opens it to nobody's vote.
       if (there && s.up && (!look.hidden || look.author === s.who) && !look.votes.has(s.who)) look.votes.set(s.who, m.now);
-      if (there && (!look.hidden || look.author === s.who)) expect(total).toBe(look.votes.size);
+      expect(total).toBe(there && (!look.hidden || look.author === s.who) ? look.votes.size : 0);
       return;
     }
     case "comment": {
-      // As the site writes it, reading the row back.
+      // Without reading the row back, as only a request from outside the site would: the rule on writing is what refuses.
       const got = await outcome(d.ask<{ id: string }>(caller,
-        "insert into public.outfit_comments (outfit_id, author_id, body) values ($1, $2, 'Nice') returning id", [look.id, me]));
+        "insert into public.outfit_comments (outfit_id, author_id, body) values ($1, $2, 'Nice')", [look.id, me]));
       if (m.made(s.who, "comment", 10) >= 10) return void expect(got).toEqual({ refused: "EC002" });
       if (!seen) return void expect(got.refused).toMatch(/^(42501|23503)$/);
-      const comment = { id: got.value![0].id, look, author: s.who, reports: new Set<number>() };
+      expect(got.refused).toBeUndefined();
+      const [{ id }] = await d.rows<{ id: string }>("select id from public.outfit_comments where not (id = any($1::uuid[]))", [m.everComments.map((c) => c.id)]);
+      const comment = { id, look, author: s.who, reports: new Set<number>() };
       m.comments.add(comment);
       m.everComments.push(comment);
       m.ledger.push({ by: s.who, kind: "comment", at: m.now });
       return;
     }
     case "report": {
-      if (there && !seen) return;
       const first = await d.rpc<boolean>(caller, "report_outfit($1, 'spam')", [look.id]);
-      expect(first).toBe(there && look.author !== s.who && !look.reports.has(s.who));
+      expect(first).toBe(there && !look.hidden && look.author !== s.who && !look.reports.has(s.who));
       if (first) look.reports.set(s.who, m.now);
       return;
     }
