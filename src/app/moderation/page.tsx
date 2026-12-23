@@ -4,7 +4,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CommentReportActions } from "@/components/comment-report-actions";
 import { repository } from "@/lib/data";
-import { COMMENT_REPORT_REASONS, REPORT_REASONS } from "@/lib/data/types";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("moderation");
@@ -21,6 +20,8 @@ export default async function ModerationPage() {
   const [reported, comments] = await Promise.all([repository.listReports(), repository.listCommentReports()]);
   const t = await getTranslations("moderation");
   const tc = await getTranslations("comments");
+  const lookReason = await getTranslations("reportReason");
+  const commentReason = await getTranslations("commentReportReason");
 
   return (
     <main id="main" className="wrap flex flex-col gap-5 py-10">
@@ -36,9 +37,9 @@ export default async function ModerationPage() {
                 {r.title}
               </Link>
               <span className="nums text-xs text-ink-dim">
-                {r.reports} {r.reports === 1 ? "report" : "reports"}
+                {t("reports", { count: r.reports })}
               </span>
-              <span className="w-full text-xs text-ink-faint">{r.reasons.map((k) => REPORT_REASONS[k]).join(" · ")}</span>
+              <span className="w-full text-xs text-ink-faint">{r.reasons.map((k) => lookReason(k)).join(" · ")}</span>
             </li>
           ))}
         </ul>
@@ -55,17 +56,17 @@ export default async function ModerationPage() {
             <li key={c.id} className="flex flex-col gap-2 p-3">
               <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-ink-dim">
                 <span className="text-ink">{c.author ?? tc("someone")}</span>
-                on
+                {t("on")}
                 <Link href={`/community-gallery/${c.outfitId}#comment-${c.id}`} className="text-ink underline-offset-2 hover:underline">
                   {c.title}
                 </Link>
-                <span className="nums ml-auto text-xs">{c.reports} {c.reports === 1 ? "report" : "reports"}</span>
+                <span className="nums ml-auto text-xs">{t("reports", { count: c.reports })}</span>
               </p>
               <blockquote className="border-l-2 border-line pl-3 text-sm break-words whitespace-pre-wrap text-ink-dim">
                 {c.body}
               </blockquote>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-ink-faint">{c.reasons.map((k) => COMMENT_REPORT_REASONS[k]).join(" · ")}</span>
+                <span className="text-xs text-ink-faint">{c.reasons.map((k) => commentReason(k)).join(" · ")}</span>
                 <CommentReportActions id={c.id} outfitId={c.outfitId} />
               </div>
             </li>

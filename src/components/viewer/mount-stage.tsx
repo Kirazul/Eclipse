@@ -71,7 +71,7 @@ export function MountStage({ mount }: { mount: MountEntry }) {
       </div>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg">{variant.name}</h2>
-        {mount.variants.length > 1 && <p className="text-xs text-ink-faint">{mount.variants.length} colours</p>}
+        {mount.variants.length > 1 && <p className="text-xs text-ink-faint">{t("colourCount", { count: mount.variants.length })}</p>}
       </div>
       {mount.variants.length > 1 && (
         <ul className="flex flex-wrap gap-2" aria-label={t("colourList")}>

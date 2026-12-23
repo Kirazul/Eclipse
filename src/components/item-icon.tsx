@@ -5,7 +5,8 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { iconSources, ringArt } from "@/lib/wow-assets";
 
-function Tries({ sources, size, className }: { sources: string[]; size: number; className?: string }) {
+/** Art that may not be on disk under the name the game gives it: each source in turn, until one loads. */
+export function Tries({ sources, size, className }: { sources: string[]; size: number; className?: string }) {
   const [tried, setTried] = useState(0);
   return (
     <Image
