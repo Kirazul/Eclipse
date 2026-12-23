@@ -24,9 +24,12 @@ export interface ShowcaseMessage {
   message_reference?: { message_id?: string };
 }
 
-const CODE = /ECA1:[A-Za-z0-9+/=]+/;
+const CODE = /ECA1:[A-Za-z0-9+/]+={0,2}/;
 
-/** The message's code, whitespace and all removed: Discord wraps long ones. */
+/**
+ * The message's code, whitespace and all removed: Discord wraps long ones. Its padding ends
+ * it, so words after a padded code stay out of it.
+ */
 export const codeIn = (content: string) => content.replace(/\s+/g, "").match(CODE)?.[0] ?? null;
 
 export const images = (m: ShowcaseMessage) => m.attachments.filter((a) => a.content_type?.startsWith("image/"));
