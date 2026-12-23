@@ -14,7 +14,7 @@ import ru from "@/i18n/messages/ru.json";
 import { CLASSES } from "@/lib/domain";
 import { downloadUrl } from "@/lib/site";
 import { PACK_BASE } from "@/lib/viewer/pack";
-import { find, headless, misnamed, parseHtml, visibleText } from "@/test/html";
+import { classes, find, headless, misnamed, parseHtml, visibleText } from "@/test/html";
 import { code, picture, post } from "@/test/looks";
 
 // Whole pages over any data, in both of the site's languages: a message either language
@@ -159,6 +159,19 @@ describe("any page over any data, in either language", () => {
       Object.assign(state, w);
       expect(headless(parseHtml(renderToStaticMarkup(inside(await PAGES[page](q)))), isPicture)).toEqual([]);
     }), { numRuns: 120 });
+  });
+});
+
+describe("the header", () => {
+  it("keeps Sign in out of sight until it knows who is here, on every page the server sends", () => {
+    for (const locale of ["en", "ru"] as const) {
+      state.locale = locale;
+      for (const signIn of [true, false]) {
+        const root = parseHtml(renderToStaticMarkup(inside(createElement(SiteHeader, { signIn }))));
+        const buttons = find(root, (n) => (n.attrs.class ?? "").includes("bar__sign-in"));
+        expect(buttons.map((n) => classes(n).includes("invisible"))).toEqual(signIn ? [true] : []);
+      }
+    }
   });
 });
 
