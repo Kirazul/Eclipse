@@ -294,10 +294,11 @@ describe("a command's answer", () => {
   // Every mix of a quick or slow database, one that answers or breaks, and a Discord that
   // is ready or takes a few tries.
   it("always comes, once, however slow the database and Discord are", { timeout: 60_000 }, async () => {
-    timing.inlineMs = 15;
     for (const [name, ask] of Object.entries(asks)) for (const slow of [false, true]) for (const broken of [false, true]) for (const misses of [0, 1, 3]) {
       reset();
-      answers = { broken, slowMs: slow ? 45 : 0, yes: true, post: null };
+      answers = { broken, slowMs: slow ? 150 : 0, yes: true, post: null };
+      // Far apart, so a busy machine never turns a quick answer into a slow one or the reverse.
+      timing.inlineMs = slow ? 0 : 5_000;
       notYet = misses;
       const { answer } = await send({
         type: 2, application_id: "1400000000000000005", token: "tok",

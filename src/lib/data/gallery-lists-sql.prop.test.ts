@@ -80,8 +80,10 @@ async function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Res
   const order = (url.searchParams.get("order") ?? "id.asc").split(",").map((o) => `o.${o.replace(".", " ")}`).join(", ");
   const from = Number(url.searchParams.get("offset") ?? 0);
   const caller: Caller = viewer ? signedIn(viewer) : VISITOR;
+  // Only what was asked for, as the API reads it: a column the caller may not read refuses the request.
+  const columns = parts(select).map((p) => p.trim()).filter((p) => /^[a-z_]+$/.test(p));
   const found = await d.ask<{ id: string; gallery: string[] }>(caller,
-    `select o.*, null as profiles from public.outfits o where ${where.join(" and ") || "true"} order by ${order}`, values);
+    `select ${columns.map((c) => `o.${c}, `).join("")}null as profiles from public.outfits o where ${where.join(" and ") || "true"} order by ${order}`, values);
   if (from > 0 && from >= found.length) return Response.json({ code: "PGRST103", message: "Requested range not satisfiable" }, { status: 416 });
   const page = found.slice(from, from + Number(url.searchParams.get("limit") ?? 1000));
   const range = { "Content-Range": `${page.length ? `${from}-${from + page.length - 1}` : "*"}/${found.length}` };

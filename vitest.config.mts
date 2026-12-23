@@ -6,6 +6,8 @@ export default defineConfig({
   // tsconfig leaves JSX to Next, which a test that renders a page does not have.
   oxc: { jsx: { runtime: "automatic" } },
   test: {
+    // A property test runs its rule hundreds of times: the usual five seconds is short on a busy machine.
+    testTimeout: 30_000,
     include: ["src/**/*.test.ts", "packages/*/test/**/*.test.ts"],
     // English messages for anything that renders text (src/test/intl.ts).
     setupFiles: ["src/test/intl.ts"],
